@@ -19,6 +19,7 @@ from google.adk import Agent
 
 from app.agents.schema import EXTRACTION_PROMPT, ExtractionResult
 from app.agents.terms import FetchError, fetch_terms
+from app.config import settings
 
 
 def read_terms_document(url: str) -> dict:
@@ -51,7 +52,7 @@ def read_terms_document(url: str) -> dict:
 
 root_agent = Agent(
     name="card_intelligence_agent",
-    model="gemini-2.5-flash",
+    model=settings.finance_agent_model,
     description="Reads a credit card's published terms and returns its reward structure.",
     instruction=EXTRACTION_PROMPT + """
 

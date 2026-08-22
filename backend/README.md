@@ -97,7 +97,7 @@ Set `DEMO_MODE=false`, authenticate with Application Default Credentials, and co
 ```env
 GOOGLE_CLOUD_PROJECT=your-project
 GOOGLE_CLOUD_LOCATION=global
-FINANCE_AGENT_MODEL=gemini-2.5-flash
+FINANCE_AGENT_MODEL=gemini-3.5-flash
 ```
 
 The architecture intentionally keeps Plaid access tokens server-side and never exposes them through API responses.
@@ -218,8 +218,8 @@ Cost is estimated from the per-million-token Vertex AI rates configured with
 `GEMINI_INPUT_USD_PER_MILLION`, `GEMINI_OUTPUT_USD_PER_MILLION`, and
 `GEMINI_THINKING_USD_PER_MILLION`. Each call stores the rates used at that time,
 so changing configuration does not rewrite historical estimates. The defaults
-match the published Gemini 2.5 Flash Vertex AI text rates as checked on
-2026-08-17; review them against the
+match the published Gemini 3.5 Flash global Vertex AI text rates as checked on
+2026-08-22; review them against the
 [official Vertex AI pricing page](https://cloud.google.com/vertex-ai/generative-ai/pricing)
 before deployment.
 

@@ -74,7 +74,7 @@ def test_structured_call_persists_tokens_cost_and_run_context_without_content():
     assert call["outputTokens"] == 200
     assert call["thinkingTokens"] == 50
     assert call["totalTokens"] == 1_250
-    assert call["estimatedCostUsd"] == pytest.approx(0.000445)
+    assert call["estimatedCostUsd"] == pytest.approx(0.00375)
     serialized = str(call)
     assert "SECRET PROMPT" not in serialized
     assert "PRIVATE CARD TERMS" not in serialized
@@ -128,7 +128,7 @@ def test_quality_report_aggregates_usage_by_agent_and_model():
         ("two", "advisory", 0.002),
     ):
         store.set_subdoc(UID, "model_calls", ident, {
-            "model": "gemini-2.5-flash", "agent": agent, "status": "ok",
+            "model": "gemini-3.5-flash", "agent": agent, "status": "ok",
             "inputTokens": 100, "outputTokens": 20, "thinkingTokens": 5,
             "totalTokens": 125, "estimatedCostUsd": cost,
         })
@@ -143,7 +143,7 @@ def test_quality_report_aggregates_usage_by_agent_and_model():
     assert quality["thinkingTokens"] == 10
     assert quality["totalTokens"] == 250
     assert quality["estimatedUsd"] == 0.003
-    assert quality["models"] == {"gemini-2.5-flash": 2}
+    assert quality["models"] == {"gemini-3.5-flash": 2}
     assert {row["id"]: row["calls"] for row in quality["agents"]} == {
         "card-intelligence": 1,
         "advisory": 1,

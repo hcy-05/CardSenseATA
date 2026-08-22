@@ -258,7 +258,7 @@ gcloud run deploy "$CS_SERVICE" \
   --allow-unauthenticated \
   --service-account "${CS_RUNTIME_ACCOUNT}@${CS_PROJECT_ID}.iam.gserviceaccount.com" \
   --set-secrets "PLAID_SECRET=plaid-secret:latest,INTERNAL_RUN_SECRET=cardsense-internal:latest" \
-  --set-env-vars "DEMO_MODE=false,PIPELINE_ENGINE=adk,GOOGLE_CLOUD_PROJECT=${CS_PROJECT_ID},GOOGLE_CLOUD_LOCATION=global,FIRESTORE_DATABASE=${CS_DATABASE},FINANCE_AGENT_MODEL=gemini-2.5-flash,PLAID_CLIENT_ID=6a79aafc2df7e2000d7d2d7c,PLAID_ENV=sandbox" \
+  --set-env-vars "DEMO_MODE=false,PIPELINE_ENGINE=adk,GOOGLE_CLOUD_PROJECT=${CS_PROJECT_ID},GOOGLE_CLOUD_LOCATION=global,FIRESTORE_DATABASE=${CS_DATABASE},FINANCE_AGENT_MODEL=gemini-3.5-flash,PLAID_CLIENT_ID=6a79aafc2df7e2000d7d2d7c,PLAID_ENV=sandbox" \
   --memory 1Gi \
   --timeout 300 \
   --min-instances 1
@@ -475,7 +475,7 @@ DEMO_MODE=true
 PIPELINE_ENGINE=adk
 GOOGLE_CLOUD_PROJECT=
 GOOGLE_CLOUD_LOCATION=global
-FINANCE_AGENT_MODEL=gemini-2.5-flash
+FINANCE_AGENT_MODEL=gemini-3.5-flash
 GEMINI_ENABLED=
 PLAID_CLIENT_ID=
 PLAID_SECRET=

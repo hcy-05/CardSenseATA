@@ -13,6 +13,8 @@ agent produces.
 
 from google.adk import Agent
 
+from app.config import settings
+
 INSTRUCTION = """You turn deterministic financial findings into recommendations a person can act on.
 
 You are given the output of a simulation that has already priced every card
@@ -31,7 +33,7 @@ Rules:
 
 root_agent = Agent(
     name="advisory_agent",
-    model="gemini-2.5-flash",
+    model=settings.finance_agent_model,
     description="Turns priced strategy findings into plain-language recommendations.",
     instruction=INSTRUCTION,
 )
