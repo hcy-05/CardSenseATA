@@ -1,5 +1,11 @@
 # CardSense — front end
 
+**Current release (23 August 2026):** the Next.js dashboard is live at
+[card-sense-ata.vercel.app](https://card-sense-ata.vercel.app/) and reads the
+Cloud Run/Firestore deployment using Google ADK and Gemini 3.5 Flash. The
+hosted `/` and `/activity` routes return successfully; the extension remains
+an unpacked Chrome MV3 demo.
+
 Seven surfaces consume the backend's single `Snapshot` read model through a
 shared server-side loader. In local development, the deliberate fixture
 fallback can be enabled explicitly while the backend is offline.
@@ -152,8 +158,9 @@ cd ../extension
 npm test
 ```
 
-As of 2026-08-19, web lint, TypeScript checking, the Next.js production build,
-and all eight extension tests pass.
+As of 2026-08-23, web lint, TypeScript checking, the Next.js production build,
+and all eight extension tests pass. The shared backend also passes 307 tests
+and its 15-case, 70-assertion golden agent evaluation.
 
 ## Known follow-ups
 

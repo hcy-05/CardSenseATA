@@ -2,10 +2,15 @@
 
 Backend for the CardSense frontend and five-agent architecture.
 
+**Current release (23 August 2026):** commit `41983e0` is deployed as Cloud Run
+revision `cardsense-api-00007-xvp`, serving 100% of traffic. It runs the Google
+ADK pipeline against Firestore and uses `gemini-3.5-flash` on Vertex AI. The
+public deployment is a synthetic, fixed-user hackathon environment.
+
 ## Stack
 - FastAPI API service
 - Firestore persistence
-- Google Gemini for Card Intelligence + Advisory
+- Gemini 3.5 Flash on Vertex AI for Card Intelligence + Advisory
 - Deterministic Ingestion, Forecast, and Strategy logic
 - Optional Plaid sandbox ingestion
 - Plaid webhook signature, freshness, and body-integrity verification
@@ -145,6 +150,11 @@ require `X-Internal-Secret`; replace the default secret and use
 service-to-service identity before deployment. Reading the latest quality
 report does not require the secret.
 
+The scheduler route is implemented, but no Cloud Scheduler job is currently
+provisioned in the deployed hackathon project. Runs are triggered by the UI,
+Plaid sync, manual API requests, or the asynchronous run endpoint until that
+operator-level trigger is configured.
+
 ## Agent coordination
 
 Agents communicate through persisted state rather than direct agent-to-agent calls. A run writes:
@@ -276,11 +286,11 @@ before its local copy is deleted.
 curl -X DELETE localhost:8080/api/v1/plaid/items/ITEM_ID
 ```
 
-Return the complete single-user dashboard to zero while preserving the card
-catalogue and global card rules. This endpoint works only with
-`DEMO_MODE=true` and `PLAID_ENV=sandbox`; it attempts to remove every Plaid
-Item first and reports any remote failures while still clearing local demo
-state.
+Return the complete single-user dashboard to zero while preserving wallet
+cards, the catalogue, and global card rules. This endpoint works with local or
+Firestore storage when `PLAID_ENV=sandbox`; it attempts to remove every Plaid
+Item first and reports any remote failures while still clearing the synthetic
+demo state. Preserved wallet cards are unlinked from removed Plaid accounts.
 
 ```bash
 curl -X POST localhost:8080/api/v1/demo/reset \
@@ -316,8 +326,9 @@ python -m pytest tests -q
 python -m evals.run_agent_evals
 ```
 
-The golden evaluation currently covers 15 cases and 70 assertions across all
-five agents. `tests/test_adk_parity.py` also runs the ADK and fallback engines
-from identical stores and compares their financial read models and persisted
-state. A pre-existing virtual environment must be refreshed after dependency
-changes; webhook verification requires `PyJWT[crypto]`.
+As of 2026-08-23, all 307 backend tests pass. The golden evaluation covers 15
+cases and 70 assertions across all five agents with zero unsupported claims.
+`tests/test_adk_parity.py` also runs the ADK and fallback engines from identical
+stores and compares their financial read models and persisted state. A
+pre-existing virtual environment must be refreshed after dependency changes;
+webhook verification requires `PyJWT[crypto]`.

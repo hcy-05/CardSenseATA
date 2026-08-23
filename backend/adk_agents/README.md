@@ -1,5 +1,11 @@
 # CardSense on ADK
 
+**Current release (23 August 2026):** ADK is the default engine in deployed
+Cloud Run revision `cardsense-api-00007-xvp`. Card Intelligence and Advisory
+use Gemini 3.5 Flash on Vertex AI; the other three stages remain deterministic
+by design. The live service has completed four recorded ADK runs without a
+degraded or failed terminal run.
+
 ## Running an agent
 
 ```bash
@@ -64,6 +70,9 @@ second principle. They are tools the workflow calls, not agents that reason.
   fallback and publishes only current-run recommendations.
 - Every node records queued/running/ok/degraded/failed telemetry with its real
   reads, writes and duration.
+- `POST /api/v1/scheduler/run` is ready for an authenticated Cloud Scheduler
+  caller, but no Cloud Scheduler job is currently provisioned in the hackathon
+  project.
 
 ## The pipeline
 
@@ -130,7 +139,8 @@ python -m pytest tests/test_adk_parity.py -q
 python -m evals.run_agent_evals
 ```
 
-The golden evaluation currently passes 15 cases and 70 assertions across the
-five production stages without calling Plaid or Gemini. Live model extraction
+As of 2026-08-23, all 307 backend tests pass and the golden evaluation passes
+15 cases and 70 assertions across the five production stages with zero
+unsupported claims, without calling Plaid or Gemini. Live model extraction
 remains a separate, credentialed and potentially billable release check via
 `python -m evals.run_extraction_eval`.

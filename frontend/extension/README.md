@@ -2,6 +2,11 @@
 
 Tells you which card to reach for, on the page you are already on.
 
+**Current release (23 August 2026):** version `0.2.0` is an unpacked Chrome MV3
+demo backed by the deployed Cloud Run service at
+`https://cardsense-api-l3o2emej5a-uc.a.run.app`. All eight dependency-free
+extension tests pass. The extension is not published in the Chrome Web Store.
+
 ## What it does
 
 Reads the hostname, resolves it to a merchant category code, and asks the
@@ -61,8 +66,8 @@ cd frontend/extension && npm test
 
 They cover known and unknown merchants, unreadable reward rules, backend
 failure recovery, checkout detection, and the privacy-limited page payload.
-The current suite contains eight tests and passes without third-party test
-dependencies.
+As of 2026-08-23, the suite contains eight tests and passes without third-party
+test dependencies.
 
 ## Try these
 

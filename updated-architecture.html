@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CardSense System Architecture</title>
+  <style>
+    @page { size: 16in 9in; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { width: 1600px; height: 900px; margin: 0; overflow: hidden; }
+    body { background: #f7f5ef; font-family: Arial, Helvetica, sans-serif; }
+    svg { display: block; width: 1600px; height: 900px; }
+    .title { font-size: 43px; font-weight: 760; fill: #102b46; letter-spacing: -1px; }
+    .subtitle { font-size: 19px; fill: #58718b; }
+    .section { font-size: 18px; font-weight: 760; fill: #102b46; letter-spacing: .8px; }
+    .box-title { font-size: 20px; font-weight: 740; fill: #102b46; }
+    .node-title { font-size: 16px; font-weight: 740; fill: #102b46; }
+    .body { font-size: 15px; fill: #29425d; }
+    .small { font-size: 13px; fill: #5b7189; }
+    .badge { font-size: 13px; font-weight: 700; }
+    .label { font-size: 12px; font-weight: 700; fill: #58718b; }
+    .footer-label { font-size: 13px; font-weight: 760; fill: #102b46; letter-spacing: .7px; }
+    .footer-copy { font-size: 15px; font-weight: 650; fill: #29425d; }
+  </style>
+</head>
+<body>
+<svg viewBox="0 0 1600 900" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">CardSense system architecture</title>
+  <desc id="diagram-desc">A one-page architecture diagram showing the Vercel dashboard and Chrome extension, data sources, Cloud Run backend, five-stage Google ADK workflow, Firestore, Vertex AI Gemini 3.5 Flash, and audit telemetry.</desc>
+
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2672d3"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#23854b"/>
+    </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c88400"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7a4bd8"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d85050"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-15%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#102b46" flood-opacity=".10"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="#f7f5ef"/>
+  <text x="60" y="62" class="title">CardSense System Architecture</text>
+  <text x="61" y="92" class="subtitle">Auditable credit-card reward analysis on Google Cloud</text>
+  <rect x="1294" y="39" width="246" height="44" rx="22" fill="#e9e1fb" stroke="#7a4bd8" stroke-width="1.5"/>
+  <text x="1417" y="67" text-anchor="middle" class="badge" fill="#5930ad">TASKMASTER · LIVE DEMO</text>
+
+  <!-- Inputs -->
+  <rect x="60" y="125" width="310" height="142" rx="20" fill="#fffaf0" stroke="#c88400" stroke-width="2"/>
+  <text x="85" y="158" class="section">DATA SOURCES</text>
+  <rect x="85" y="179" width="82" height="54" rx="12" fill="#fff0c9" stroke="#c88400" stroke-width="1.5"/>
+  <text x="126" y="202" text-anchor="middle" class="node-title">Plaid</text>
+  <text x="126" y="220" text-anchor="middle" class="small">Sandbox</text>
+  <rect x="178" y="179" width="72" height="54" rx="12" fill="#fff0c9" stroke="#c88400" stroke-width="1.5"/>
+  <text x="214" y="211" text-anchor="middle" class="node-title">CSV</text>
+  <rect x="261" y="179" width="84" height="54" rx="12" fill="#fff0c9" stroke="#c88400" stroke-width="1.5"/>
+  <text x="303" y="202" text-anchor="middle" class="node-title">Issuer</text>
+  <text x="303" y="220" text-anchor="middle" class="small">terms</text>
+
+  <!-- User experience -->
+  <rect x="400" y="125" width="1140" height="142" rx="20" fill="#f2f7fe" stroke="#2672d3" stroke-width="2"/>
+  <text x="425" y="158" class="section">USER EXPERIENCE</text>
+  <rect x="430" y="178" width="470" height="64" rx="14" fill="#e3eefc" stroke="#2672d3" stroke-width="1.7"/>
+  <text x="665" y="205" text-anchor="middle" class="box-title">CardSense Dashboard</text>
+  <text x="665" y="226" text-anchor="middle" class="small">Next.js 16 · Vercel · auditable recommendations</text>
+  <rect x="930" y="178" width="580" height="64" rx="14" fill="#e3eefc" stroke="#2672d3" stroke-width="1.7"/>
+  <text x="1220" y="205" text-anchor="middle" class="box-title">Chrome Extension</text>
+  <text x="1220" y="226" text-anchor="middle" class="small">Merchant advice at checkout · conservative abstention</text>
+
+  <!-- Google Cloud boundary -->
+  <rect x="60" y="300" width="1480" height="505" rx="24" fill="#f1f8f3" stroke="#23854b" stroke-width="2.2"/>
+  <text x="85" y="337" class="section">GOOGLE CLOUD</text>
+
+  <!-- Backend -->
+  <rect x="100" y="372" width="330" height="140" rx="18" fill="#dff2e5" stroke="#23854b" stroke-width="2.2" filter="url(#shadow)"/>
+  <text x="265" y="411" text-anchor="middle" class="box-title">FastAPI Backend</text>
+  <text x="265" y="438" text-anchor="middle" class="body">Cloud Run · cardsense-api</text>
+  <rect x="170" y="458" width="190" height="31" rx="15" fill="#c9ead4"/>
+  <text x="265" y="478" text-anchor="middle" class="badge" fill="#176536">revision 00007-xvp</text>
+
+  <!-- ADK workflow -->
+  <rect x="470" y="344" width="1030" height="272" rx="20" fill="#ffffff" stroke="#9cb2c7" stroke-width="1.8"/>
+  <text x="495" y="381" class="section">GOOGLE ADK WORKFLOW</text>
+  <rect x="1270" y="360" width="202" height="30" rx="15" fill="#dff2e5"/>
+  <text x="1371" y="380" text-anchor="middle" class="badge" fill="#176536">DEFAULT PIPELINE ENGINE</text>
+
+  <g filter="url(#shadow)">
+    <rect x="495" y="414" width="178" height="139" rx="16" fill="#e7f5eb" stroke="#23854b" stroke-width="2"/>
+    <rect x="693" y="414" width="178" height="139" rx="16" fill="#eee6fb" stroke="#7a4bd8" stroke-width="2"/>
+    <rect x="891" y="414" width="178" height="139" rx="16" fill="#e7f5eb" stroke="#23854b" stroke-width="2"/>
+    <rect x="1089" y="414" width="178" height="139" rx="16" fill="#e7f5eb" stroke="#23854b" stroke-width="2"/>
+    <rect x="1287" y="414" width="178" height="139" rx="16" fill="#eee6fb" stroke="#7a4bd8" stroke-width="2"/>
+  </g>
+
+  <text x="584" y="447" text-anchor="middle" class="node-title">1 · Ingestion</text>
+  <text x="584" y="476" text-anchor="middle" class="body">Normalize</text>
+  <text x="584" y="497" text-anchor="middle" class="body">and audit</text>
+  <rect x="526" y="516" width="116" height="23" rx="11" fill="#d4eddc"/>
+  <text x="584" y="532" text-anchor="middle" class="badge" fill="#176536">DETERMINISTIC</text>
+
+  <text x="782" y="447" text-anchor="middle" class="node-title">2 · Card Intelligence</text>
+  <text x="782" y="476" text-anchor="middle" class="body">Extract verified</text>
+  <text x="782" y="497" text-anchor="middle" class="body">reward rules</text>
+  <rect x="724" y="516" width="116" height="23" rx="11" fill="#dfd2f8"/>
+  <text x="782" y="532" text-anchor="middle" class="badge" fill="#5930ad">GEMINI 3.5</text>
+
+  <text x="980" y="447" text-anchor="middle" class="node-title">3 · Strategy</text>
+  <text x="980" y="476" text-anchor="middle" class="body">Calculate</text>
+  <text x="980" y="497" text-anchor="middle" class="body">reward value</text>
+  <rect x="922" y="516" width="116" height="23" rx="11" fill="#d4eddc"/>
+  <text x="980" y="532" text-anchor="middle" class="badge" fill="#176536">DETERMINISTIC</text>
+
+  <text x="1178" y="447" text-anchor="middle" class="node-title">4 · Forecast</text>
+  <text x="1178" y="476" text-anchor="middle" class="body">Project spend</text>
+  <text x="1178" y="497" text-anchor="middle" class="body">and cap risk</text>
+  <rect x="1120" y="516" width="116" height="23" rx="11" fill="#d4eddc"/>
+  <text x="1178" y="532" text-anchor="middle" class="badge" fill="#176536">DETERMINISTIC</text>
+
+  <text x="1376" y="447" text-anchor="middle" class="node-title">5 · Advisory</text>
+  <text x="1376" y="476" text-anchor="middle" class="body">Explain grounded</text>
+  <text x="1376" y="497" text-anchor="middle" class="body">next actions</text>
+  <rect x="1318" y="516" width="116" height="23" rx="11" fill="#dfd2f8"/>
+  <text x="1376" y="532" text-anchor="middle" class="badge" fill="#5930ad">GEMINI 3.5</text>
+
+  <!-- Pipeline arrows -->
+  <path d="M 673 484 L 688 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M 871 484 L 886 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M 1069 484 L 1084 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M 1267 484 L 1282 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+
+  <!-- Platform services -->
+  <rect x="100" y="640" width="330" height="121" rx="18" fill="#fde8e8" stroke="#d85050" stroke-width="2"/>
+  <text x="265" y="678" text-anchor="middle" class="box-title">Cloud Firestore</text>
+  <text x="265" y="706" text-anchor="middle" class="body">Transactions · cards · goals</text>
+  <text x="265" y="728" text-anchor="middle" class="body">Run state · snapshots · advice</text>
+
+  <rect x="520" y="654" width="410" height="107" rx="18" fill="#eee6fb" stroke="#7a4bd8" stroke-width="2"/>
+  <text x="725" y="689" text-anchor="middle" class="box-title">Vertex AI · Gemini 3.5 Flash</text>
+  <text x="725" y="717" text-anchor="middle" class="body">Structured document extraction</text>
+  <text x="725" y="739" text-anchor="middle" class="body">Grounded recommendation wording</text>
+
+  <rect x="1015" y="654" width="425" height="107" rx="18" fill="#e9f1fa" stroke="#527ca8" stroke-width="2"/>
+  <text x="1228" y="689" text-anchor="middle" class="box-title">Audit &amp; Quality Evidence</text>
+  <text x="1228" y="717" text-anchor="middle" class="body">Agent runs · model usage · latency</text>
+  <text x="1228" y="739" text-anchor="middle" class="body">15 golden cases · 70 assertions</text>
+
+  <!-- Routed flows, deliberately outside labels -->
+  <path d="M 665 242 L 665 280 L 295 280 L 295 367" stroke="#2672d3" stroke-width="3" fill="none" marker-end="url(#arrow-blue)"/>
+  <rect x="445" y="267" width="132" height="21" rx="5" fill="#f7f5ef"/>
+  <text x="511" y="282" text-anchor="middle" class="label">DASHBOARD API</text>
+  <path d="M 1220 242 L 1220 294 L 390 294 L 390 367" stroke="#2672d3" stroke-width="3" fill="none" marker-end="url(#arrow-blue)"/>
+  <rect x="918" y="281" width="150" height="21" rx="5" fill="#f7f5ef"/>
+  <text x="993" y="296" text-anchor="middle" class="label">MERCHANT ADVICE</text>
+  <path d="M 215 267 L 215 367" stroke="#c88400" stroke-width="3" fill="none" marker-end="url(#arrow-gold)"/>
+  <rect x="150" y="272" width="130" height="21" rx="5" fill="#f7f5ef"/>
+  <text x="215" y="287" text-anchor="middle" class="label">VERIFIED INPUT</text>
+  <path d="M 430 442 L 465 442 L 465 449 L 490 449" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <text x="448" y="430" text-anchor="middle" class="label">RUN</text>
+  <path d="M 265 512 L 265 635" stroke="#d85050" stroke-width="3" fill="none" marker-end="url(#arrow-red)"/>
+  <text x="280" y="584" class="label">STATE</text>
+  <path d="M 782 553 L 782 628 L 680 628 L 680 649" stroke="#7a4bd8" stroke-width="3" stroke-dasharray="8 7" fill="none" marker-end="url(#arrow-purple)"/>
+  <path d="M 1376 553 L 1376 628 L 770 628 L 770 649" stroke="#7a4bd8" stroke-width="3" stroke-dasharray="8 7" fill="none" marker-end="url(#arrow-purple)"/>
+  <rect x="890" y="610" width="260" height="22" rx="5" fill="#f1f8f3"/>
+  <text x="1020" y="625" text-anchor="middle" class="label">MODEL-ASSISTED LANGUAGE TASKS</text>
+  <path d="M 1450 553 L 1475 553 L 1475 707 L 1445 707" stroke="#527ca8" stroke-width="3" fill="none" marker-end="url(#arrow-blue)"/>
+  <text x="1487" y="632" transform="rotate(90 1487 632)" class="label">TELEMETRY</text>
+
+  <!-- Footer -->
+  <line x1="60" y1="838" x2="1540" y2="838" stroke="#a7b7c6" stroke-width="1.5"/>
+  <text x="60" y="872" class="footer-label">KEY PRINCIPLE</text>
+  <text x="200" y="872" class="footer-copy">Gemini reads terms and writes grounded language. Deterministic Python owns every monetary calculation.</text>
+  <text x="1540" y="872" text-anchor="end" class="small">Synthetic-data hackathon deployment · updated 23 Aug 2026</text>
+</svg>
+</body>
+</html>

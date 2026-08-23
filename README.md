@@ -5,6 +5,11 @@ connects transaction data, reads reward terms for cards in a wallet, compares
 actual card use with verified alternatives, forecasts near-term spending, and
 shows recommendations with an auditable agent trace.
 
+**Current release (23 August 2026):** the dashboard is live at
+[card-sense-ata.vercel.app](https://card-sense-ata.vercel.app/), backed by
+Cloud Run revision `cardsense-api-00007-xvp`, Firestore, Google ADK, and Gemini
+3.5 Flash on Vertex AI. The tested hackathon deployment uses synthetic data.
+
 This document is the deployment-first companion to the main project README. It
 combines the current product, architecture, operating constraints, local setup,
 and complete deployment procedure in one place.
@@ -55,11 +60,11 @@ Chrome extension ─────────────────────
 
 | Layer | Current deployment |
 |---|---|
-| Dashboard | Next.js 16 on Vercel |
-| API | FastAPI container on Cloud Run |
+| Dashboard | [Next.js 16 on Vercel](https://card-sense-ata.vercel.app/) |
+| API | [FastAPI on Cloud Run](https://cardsense-api-l3o2emej5a-uc.a.run.app) (`cardsense-api-00007-xvp`) |
 | Store | Named Firestore database |
 | Agent workflow | Google ADK, with built-in orchestrator fallback |
-| Model calls | Gemini through Vertex AI |
+| Model calls | Gemini 3.5 Flash through Vertex AI |
 | Bank feed | Plaid Sandbox or CSV |
 | Extension | Unpacked Chrome MV3 extension |
 
@@ -398,7 +403,9 @@ verification are implemented. When Plaid is configured,
 The current Link token implementation does not pass a webhook URL to Plaid, and
 there is no `PLAID_WEBHOOK_URL` setting. A normal deployment therefore does not
 automatically register the Cloud Run webhook for new Items. Manual sync and the
-protected scheduler endpoint are the working refresh paths.
+protected scheduler endpoint are implemented refresh paths. No Cloud Scheduler
+job is currently provisioned in the hackathon project, so scheduled execution
+must not be presented as active until a job is created.
 
 Do not claim automatic webhook refresh until Link registration is implemented
 and existing Items are updated.
@@ -508,8 +515,9 @@ unavailable.
 - `DEMO_MODE=false` uses Firestore and Google Application Default Credentials.
 - Disconnecting a Plaid Item revokes it remotely, removes only that Item's
   transactions and accounts, unlinks affected cards, and recalculates.
-- `POST /api/v1/demo/reset` works only in demo mode with Plaid Sandbox and an
-  `X-Internal-Secret`.
+- `POST /api/v1/demo/reset` works in either storage mode when
+  `PLAID_ENV=sandbox` and requires `X-Internal-Secret`. It clears the fixed
+  synthetic demo user while preserving wallet cards and catalogue data.
 
 ## Verification before deployment
 
@@ -530,10 +538,11 @@ npx tsc --noEmit
 npm run build
 ```
 
-As of 2026-08-19, the golden agent evaluation passes 15 cases and 70
-assertions, all eight extension tests pass, and web lint, TypeScript checking,
-and the production build pass. Refresh any virtual environment created before
-webhook verification so `PyJWT[crypto]` is installed.
+As of 2026-08-23, all 307 backend tests pass, the golden agent evaluation
+passes 15 cases and 70 assertions with zero unsupported claims, all eight
+extension tests pass, and web lint, TypeScript checking, and the production
+build pass. Refresh any virtual environment created before webhook verification
+so `PyJWT[crypto]` is installed.
 
 ## Known limitations and next production work
 
@@ -556,4 +565,5 @@ webhook verification so `PyJWT[crypto]` is installed.
 - [ADK workflow](backend/adk_agents/README.md)
 - [Frontend details](frontend/README.md)
 - [Extension details](frontend/extension/README.md)
-- [Architecture visual](CardSense-Architecture.html)
+- [Architecture diagram (PDF)](cardsense-system-architecture.pdf)
+- [Detailed architecture visual](architecture.html)
