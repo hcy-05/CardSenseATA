@@ -1,7 +1,7 @@
 # CardSense on ADK
 
 **Current release (23 August 2026):** ADK is the default engine in deployed
-Cloud Run revision `cardsense-api-00007-xvp`. Card Intelligence and Advisory
+Cloud Run revision `cardsense-api-00008-lg5`. Card Intelligence and Advisory
 use Gemini 3.5 Flash on Vertex AI; the other three stages remain deterministic
 by design. The live service has completed four recorded ADK runs without a
 degraded or failed terminal run.
@@ -70,9 +70,9 @@ second principle. They are tools the workflow calls, not agents that reason.
   fallback and publishes only current-run recommendations.
 - Every node records queued/running/ok/degraded/failed telemetry with its real
   reads, writes and duration.
-- `POST /api/v1/scheduler/run` is ready for an authenticated Cloud Scheduler
-  caller, but no Cloud Scheduler job is currently provisioned in the hackathon
-  project.
+- The enabled `cardsense-daily-run` Cloud Scheduler job calls
+  `POST /api/v1/scheduler/run` every day at 08:00 Asia/Singapore. Automatic
+  retries are disabled to avoid duplicate workflow runs.
 
 ## The pipeline
 

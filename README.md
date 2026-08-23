@@ -7,8 +7,9 @@ shows recommendations with an auditable agent trace.
 
 **Current release (23 August 2026):** the dashboard is live at
 [card-sense-ata.vercel.app](https://card-sense-ata.vercel.app/), backed by
-Cloud Run revision `cardsense-api-00007-xvp`, Firestore, Google ADK, and Gemini
-3.5 Flash on Vertex AI. The tested hackathon deployment uses synthetic data.
+Cloud Run revision `cardsense-api-00008-lg5`, Firestore, Google ADK, and Gemini
+3.5 Flash on Vertex AI. Cloud Scheduler invokes the protected workflow daily
+at 08:00 Asia/Singapore. The tested hackathon deployment uses synthetic data.
 
 This document is the deployment-first companion to the main project README. It
 combines the current product, architecture, operating constraints, local setup,
@@ -61,7 +62,7 @@ Chrome extension ─────────────────────
 | Layer | Current deployment |
 |---|---|
 | Dashboard | [Next.js 16 on Vercel](https://card-sense-ata.vercel.app/) |
-| API | [FastAPI on Cloud Run](https://cardsense-api-l3o2emej5a-uc.a.run.app) (`cardsense-api-00007-xvp`) |
+| API | [FastAPI on Cloud Run](https://cardsense-api-l3o2emej5a-uc.a.run.app) (`cardsense-api-00008-lg5`) |
 | Store | Named Firestore database |
 | Agent workflow | Google ADK, with built-in orchestrator fallback |
 | Model calls | Gemini 3.5 Flash through Vertex AI |
@@ -403,9 +404,9 @@ verification are implemented. When Plaid is configured,
 The current Link token implementation does not pass a webhook URL to Plaid, and
 there is no `PLAID_WEBHOOK_URL` setting. A normal deployment therefore does not
 automatically register the Cloud Run webhook for new Items. Manual sync and the
-protected scheduler endpoint are implemented refresh paths. No Cloud Scheduler
-job is currently provisioned in the hackathon project, so scheduled execution
-must not be presented as active until a job is created.
+protected scheduler endpoint are implemented refresh paths. The deployed
+`cardsense-daily-run` Cloud Scheduler job calls that endpoint every day at
+08:00 Asia/Singapore; automatic retries are disabled to avoid duplicate runs.
 
 Do not claim automatic webhook refresh until Link registration is implemented
 and existing Items are updated.

@@ -2,10 +2,12 @@
 
 Backend for the CardSense frontend and five-agent architecture.
 
-**Current release (23 August 2026):** commit `41983e0` is deployed as Cloud Run
-revision `cardsense-api-00007-xvp`, serving 100% of traffic. It runs the Google
+**Current release (23 August 2026):** the current backend is deployed as Cloud
+Run revision `cardsense-api-00008-lg5`, serving 100% of traffic. It runs the Google
 ADK pipeline against Firestore and uses `gemini-3.5-flash` on Vertex AI. The
-public deployment is a synthetic, fixed-user hackathon environment.
+public deployment is a synthetic, fixed-user hackathon environment. The
+`cardsense-daily-run` Cloud Scheduler job invokes the protected workflow daily
+at 08:00 Asia/Singapore.
 
 ## Stack
 - FastAPI API service
@@ -150,10 +152,10 @@ require `X-Internal-Secret`; replace the default secret and use
 service-to-service identity before deployment. Reading the latest quality
 report does not require the secret.
 
-The scheduler route is implemented, but no Cloud Scheduler job is currently
-provisioned in the deployed hackathon project. Runs are triggered by the UI,
-Plaid sync, manual API requests, or the asynchronous run endpoint until that
-operator-level trigger is configured.
+The deployed `cardsense-daily-run` job calls the scheduler route every day at
+08:00 Asia/Singapore. Automatic retries are disabled so a timeout cannot create
+duplicate analysis runs. Runs can also be triggered by the UI, Plaid sync,
+manual API requests, or the asynchronous run endpoint.
 
 ## Agent coordination
 
