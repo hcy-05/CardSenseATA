@@ -1,676 +1,188 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CardSense — System Architecture</title>
-<style>
-@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62.5..125,400..700&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;600;700&display=swap");
-
-:root{
-  --porcelain:#eff0ec; --paper:#fafbf8; --graphite:#15171b; --slate:#5f646b;
-  --slate-soft:#8b9097; --hairline:#dcded6; --hairline-strong:#c4c7bd;
-  --brass:#9c7a33; --brass-deep:#6f5620; --brass-tint:#e7dabb; --brass-wash:#f5efe0;
-  --verdigris:#1e5a50; --verdigris-tint:#cbdcd7;
-  --ember:#9c3a2a; --ember-wash:#f6e7e3;
-  --display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
-}
-*{margin:0;box-sizing:border-box}
-body{background:var(--porcelain);color:var(--graphite);font-family:var(--body);
-  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
-.wrap{max-width:52rem;margin:0 auto;padding:0 1.75rem 6rem}
-
-/* ---- cover ---- */
-.cover{padding:4.5rem 0 3rem;border-bottom:2px solid var(--graphite);margin-bottom:3rem}
-.mark{font-family:var(--display);font-variation-settings:"wdth" 118;font-weight:700;
-  font-size:.8125rem;letter-spacing:.18em;text-transform:uppercase}
-.mark span{color:var(--brass)}
-h1{font-family:var(--display);font-variation-settings:"wdth" 110;font-weight:700;
-  font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.02;letter-spacing:-.03em;margin:1.25rem 0 .875rem}
-.cover__sub{font-size:1.05rem;color:var(--slate);max-width:40ch}
-.cover__meta{margin-top:2rem;display:flex;flex-wrap:wrap;gap:.4rem 2rem;
-  font-family:var(--mono);font-size:.6875rem;letter-spacing:.08em;
-  text-transform:uppercase;color:var(--slate-soft)}
-
-/* ---- structure ---- */
-h2{font-family:var(--display);font-variation-settings:"wdth" 106;font-weight:700;
-  font-size:1.6rem;letter-spacing:-.02em;line-height:1.2;margin:3.25rem 0 .5rem;
-  padding-top:1.5rem;border-top:1px solid var(--hairline-strong)}
-h2 .n{font-family:var(--mono);font-size:.75rem;font-weight:400;color:var(--brass);
-  letter-spacing:.1em;display:block;margin-bottom:.5rem}
-h3{font-family:var(--display);font-variation-settings:"wdth" 104;font-weight:650;
-  font-size:1.1rem;letter-spacing:-.01em;margin:2rem 0 .5rem}
-h4{font-family:var(--mono);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--slate);margin:1.5rem 0 .5rem}
-p{margin:.75rem 0;max-width:66ch}
-ul,ol{margin:.75rem 0 .75rem 1.1rem;max-width:66ch}
-li{margin:.35rem 0}
-strong{font-weight:700}
-em{font-style:italic}
-a{color:var(--brass-deep)}
-code{font-family:var(--mono);font-size:.85em;background:var(--paper);
-  border:1px solid var(--hairline);border-radius:2px;padding:.05em .32em}
-
-/* ---- toc ---- */
-.toc{background:var(--paper);border:1px solid var(--hairline-strong);
-  border-radius:4px;padding:1.5rem 1.75rem;margin:2.5rem 0}
-.toc h4{margin-top:0}
-.toc ol{columns:2;column-gap:2.5rem;margin-left:1rem;font-size:.875rem}
-.toc a{text-decoration:none;color:var(--graphite)}
-.toc a:hover{color:var(--brass-deep);text-decoration:underline}
-@media(max-width:34rem){.toc ol{columns:1}}
-
-/* ---- callouts ---- */
-.principle{background:var(--paper);border:1px solid var(--hairline-strong);
-  border-left:3px solid var(--brass);border-radius:4px;padding:1.15rem 1.35rem;margin:1.15rem 0}
-.principle p{margin:.4rem 0 0}
-.principle__t{font-family:var(--display);font-variation-settings:"wdth" 104;
-  font-weight:650;font-size:1.02rem}
-.note{background:var(--brass-wash);border:1px solid var(--brass-tint);
-  border-left:3px solid var(--brass);border-radius:4px;padding:1.1rem 1.35rem;margin:1.5rem 0}
-.note__l{font-family:var(--mono);font-size:.625rem;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--brass-deep);margin-bottom:.35rem}
-.warn{background:var(--ember-wash);border:1px solid var(--ember);
-  border-left:3px solid var(--ember);border-radius:4px;padding:1.1rem 1.35rem;margin:1.5rem 0}
-.warn .note__l{color:var(--ember)}
-.internal{background:var(--paper);border:2px dashed var(--slate-soft);
-  border-radius:4px;padding:1.1rem 1.35rem;margin:1.5rem 0}
-.internal .note__l{color:var(--slate)}
-
-/* ---- diagram ---- */
-pre.dia{font-family:var(--mono);font-size:.68rem;line-height:1.45;background:var(--paper);
-  border:1px solid var(--hairline-strong);border-radius:4px;padding:1.25rem;
-  overflow-x:auto;margin:1.5rem 0;white-space:pre}
-
-/* ---- tables ---- */
-.tw{overflow-x:auto;margin:1.25rem 0;border:1px solid var(--hairline-strong);border-radius:4px}
-table{border-collapse:collapse;width:100%;font-size:.85rem;background:var(--paper)}
-th{text-align:left;font-family:var(--mono);font-size:.625rem;letter-spacing:.12em;
-  text-transform:uppercase;color:var(--slate);padding:.7rem .85rem;
-  border-bottom:1px solid var(--hairline-strong);white-space:nowrap;vertical-align:bottom}
-td{padding:.7rem .85rem;border-bottom:1px solid var(--hairline);vertical-align:top}
-tr:last-child td{border-bottom:0}
-td.mono,th.mono{font-family:var(--mono);font-size:.78rem}
-.yes{color:var(--verdigris);font-weight:700}
-.no{color:var(--ember);font-weight:700}
-
-/* ---- agent card ---- */
-.agent{background:var(--paper);border:1px solid var(--hairline-strong);
-  border-radius:4px;padding:1.4rem 1.6rem;margin:1.5rem 0}
-.agent__h{display:flex;flex-wrap:wrap;align-items:baseline;gap:.75rem;
-  padding-bottom:.75rem;border-bottom:1px solid var(--hairline);margin-bottom:.9rem}
-.agent__n{font-family:var(--display);font-variation-settings:"wdth" 106;
-  font-weight:700;font-size:1.2rem;letter-spacing:-.015em}
-.badge{font-family:var(--mono);font-size:.5625rem;letter-spacing:.12em;
-  text-transform:uppercase;padding:.18rem .45rem;border-radius:2px;white-space:nowrap}
-.badge--llm{background:var(--brass-wash);color:var(--brass-deep);border:1px solid var(--brass-tint)}
-.badge--det{background:var(--verdigris-tint);color:var(--verdigris);border:1px solid var(--verdigris)}
-.io{display:grid;grid-template-columns:5.5rem 1fr;gap:.3rem .9rem;
-  font-size:.8rem;margin:.9rem 0}
-.io dt{font-family:var(--mono);font-size:.625rem;letter-spacing:.1em;
-  text-transform:uppercase;color:var(--slate-soft);padding-top:.15rem}
-.io dd{font-family:var(--mono);font-size:.78rem;color:var(--slate)}
-
-/* ---- phases ---- */
-.phase{border-left:2px solid var(--hairline-strong);padding:0 0 1.6rem 1.4rem;
-  position:relative;margin-left:.4rem}
-.phase:last-child{border-left-color:transparent}
-.phase::before{content:"";position:absolute;left:-5px;top:.45rem;width:8px;height:8px;
-  border-radius:50%;background:var(--brass)}
-.phase__d{font-family:var(--mono);font-size:.625rem;letter-spacing:.12em;
-  text-transform:uppercase;color:var(--brass-deep)}
-.phase__t{font-family:var(--display);font-variation-settings:"wdth" 104;
-  font-weight:650;font-size:1.08rem;margin:.15rem 0 .1rem}
-.phase__o{font-family:var(--mono);font-size:.7rem;color:var(--slate-soft);margin-bottom:.5rem}
-.ms{display:inline-block;margin-top:.6rem;background:var(--verdigris-tint);
-  color:var(--verdigris);border:1px solid var(--verdigris);border-radius:2px;
-  padding:.25rem .55rem;font-size:.78rem;font-weight:600}
-
-.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin:1.5rem 0}
-.status__c{border:1px solid var(--hairline-strong);border-radius:4px;padding:1.1rem;background:var(--paper)}
-.status__c[data-s="built"]{border-color:var(--verdigris)}
-.status__c[data-s="partial"]{border-color:var(--brass)}
-.status__c[data-s="none"]{border-color:var(--ember)}
-.status__l{font-family:var(--mono);font-size:.625rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.5rem}
-.status__c[data-s="built"] .status__l{color:var(--verdigris)}
-.status__c[data-s="partial"] .status__l{color:var(--brass-deep)}
-.status__c[data-s="none"] .status__l{color:var(--ember)}
-.status__c ul{margin:0 0 0 1rem;font-size:.83rem}
-
-footer{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--hairline-strong);
-  font-family:var(--mono);font-size:.6875rem;color:var(--slate-soft)}
-
-/* ---- dark ---- */
-@media(prefers-color-scheme:dark){
-  :root{--porcelain:#14161a;--paper:#1b1e23;--graphite:#e8e9e4;--slate:#a3a8ae;
-    --slate-soft:#7c8188;--hairline:#2a2e34;--hairline-strong:#3a3f46;
-    --brass:#c9a253;--brass-deep:#dcbb74;--brass-tint:#4a3c1c;--brass-wash:#25211a;
-    --verdigris:#6db3a4;--verdigris-tint:#1d332f;
-    --ember:#d97a66;--ember-wash:#2b1d1a;}
-}
-:root[data-theme="dark"]{--porcelain:#14161a;--paper:#1b1e23;--graphite:#e8e9e4;
-  --slate:#a3a8ae;--slate-soft:#7c8188;--hairline:#2a2e34;--hairline-strong:#3a3f46;
-  --brass:#c9a253;--brass-deep:#dcbb74;--brass-tint:#4a3c1c;--brass-wash:#25211a;
-  --verdigris:#6db3a4;--verdigris-tint:#1d332f;--ember:#d97a66;--ember-wash:#2b1d1a;}
-:root[data-theme="light"]{--porcelain:#eff0ec;--paper:#fafbf8;--graphite:#15171b;
-  --slate:#5f646b;--slate-soft:#8b9097;--hairline:#dcded6;--hairline-strong:#c4c7bd;
-  --brass:#9c7a33;--brass-deep:#6f5620;--brass-tint:#e7dabb;--brass-wash:#f5efe0;
-  --verdigris:#1e5a50;--verdigris-tint:#cbdcd7;--ember:#9c3a2a;--ember-wash:#f6e7e3;}
-
-/* ---- print ---- */
-@media print{
-  :root{--porcelain:#fff;--paper:#fff;--graphite:#000;--slate:#333;--slate-soft:#666;
-    --hairline:#ccc;--hairline-strong:#999;}
-  body{font-size:10.5pt}
-  .wrap{max-width:none;padding:0}
-  .toc{break-inside:avoid}
-  h2{break-after:avoid;break-inside:avoid;page-break-after:avoid}
-  h3,h4{break-after:avoid}
-  .agent,.principle,.note,.warn,.phase,.tw,pre.dia{break-inside:avoid}
-  .cover{padding-top:0}
-}
-</style>
+  <meta charset="utf-8">
+  <title>CardSense System Architecture</title>
+  <style>
+    @page { size: 16in 9in; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { width: 1600px; height: 900px; margin: 0; overflow: hidden; }
+    body { background: #f7f5ef; font-family: Arial, Helvetica, sans-serif; }
+    svg { display: block; width: 1600px; height: 900px; }
+    .title { font-size: 43px; font-weight: 760; fill: #102b46; letter-spacing: -1px; }
+    .subtitle { font-size: 19px; fill: #58718b; }
+    .section { font-size: 18px; font-weight: 760; fill: #102b46; letter-spacing: .8px; }
+    .box-title { font-size: 20px; font-weight: 740; fill: #102b46; }
+    .node-title { font-size: 16px; font-weight: 740; fill: #102b46; }
+    .body { font-size: 15px; fill: #29425d; }
+    .small { font-size: 13px; fill: #5b7189; }
+    .badge { font-size: 13px; font-weight: 700; }
+    .label { font-size: 12px; font-weight: 700; fill: #58718b; }
+    .footer-label { font-size: 13px; font-weight: 760; fill: #102b46; letter-spacing: .7px; }
+    .footer-copy { font-size: 15px; font-weight: 650; fill: #29425d; }
+  </style>
 </head>
 <body>
-<div class="wrap">
+<svg viewBox="0 0 1600 900" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">CardSense system architecture</title>
+  <desc id="diagram-desc">A one-page architecture diagram showing the Vercel dashboard and Chrome extension, data sources, Cloud Run backend, five-stage Google ADK workflow, Firestore, Vertex AI Gemini 3.5 Flash, and audit telemetry.</desc>
 
-<header class="cover">
-  <p class="mark">Card<span>Sense</span></p>
-  <h1>System Architecture</h1>
-  <p class="cover__sub">An autonomous multi-agent system that finds the money your spending left on the table — and tells you which card to reach for next.</p>
-  <div class="cover__meta">
-    <span>All Things Agentic Hackathon</span>
-    <span>Taskmaster track</span>
-    <span>Team of two</span>
-    <span>Updated 23 August 2026</span>
-  </div>
-</header>
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2672d3"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#23854b"/>
+    </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c88400"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7a4bd8"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d85050"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-15%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#102b46" flood-opacity=".10"/>
+    </filter>
+  </defs>
 
-<nav class="toc">
-  <h4>Contents</h4>
-  <ol>
-    <li><a href="#s1">What CardSense is</a></li>
-    <li><a href="#s2">Architectural principles</a></li>
-    <li><a href="#s3">System at a glance</a></li>
-    <li><a href="#s4">The five agents</a></li>
-    <li><a href="#s5">Data architecture</a></li>
-    <li><a href="#s6">Frontend architecture</a></li>
-    <li><a href="#s7">Chrome extension</a></li>
-    <li><a href="#s8">Deployment topology</a></li>
-    <li><a href="#s9">Security &amp; privacy</a></li>
-    <li><a href="#s10">How the system degrades</a></li>
-    <li><a href="#s11">Tooling against the criteria</a></li>
-    <li><a href="#s12">Implementation status</a></li>
-    <li><a href="#s13">Known limitations</a></li>
-  </ol>
-</nav>
+  <rect width="1600" height="900" fill="#f7f5ef"/>
+  <text x="60" y="62" class="title">CardSense System Architecture</text>
+  <text x="61" y="92" class="subtitle">Auditable credit-card reward analysis on Google Cloud</text>
+  <rect x="1294" y="39" width="246" height="44" rx="22" fill="#e9e1fb" stroke="#7a4bd8" stroke-width="1.5"/>
+  <text x="1417" y="67" text-anchor="middle" class="badge" fill="#5930ad">TASKMASTER · LIVE DEMO</text>
 
-<!-- ============================================================= 1 -->
-<h2 id="s1"><span class="n">01</span>What CardSense is</h2>
+  <!-- Inputs -->
+  <rect x="60" y="125" width="310" height="142" rx="20" fill="#fffaf0" stroke="#c88400" stroke-width="2"/>
+  <text x="85" y="158" class="section">DATA SOURCES</text>
+  <rect x="85" y="179" width="82" height="54" rx="12" fill="#fff0c9" stroke="#c88400" stroke-width="1.5"/>
+  <text x="126" y="202" text-anchor="middle" class="node-title">Plaid</text>
+  <text x="126" y="220" text-anchor="middle" class="small">Sandbox</text>
+  <rect x="178" y="179" width="72" height="54" rx="12" fill="#fff0c9" stroke="#c88400" stroke-width="1.5"/>
+  <text x="214" y="211" text-anchor="middle" class="node-title">CSV</text>
+  <rect x="261" y="179" width="84" height="54" rx="12" fill="#fff0c9" stroke="#c88400" stroke-width="1.5"/>
+  <text x="303" y="202" text-anchor="middle" class="node-title">Issuer</text>
+  <text x="303" y="220" text-anchor="middle" class="small">terms</text>
 
-<p>CardSense reads a user&rsquo;s spending, matches it against the reward rules of the cards they actually hold, and tells them which card to use and <strong>when</strong>. It reports conclusions instead of waiting for a chat prompt. The backend exposes a protected scheduler entry point for proactive runs; provisioning the external Cloud Scheduler trigger remains a deployment task.</p>
+  <!-- User experience -->
+  <rect x="400" y="125" width="1140" height="142" rx="20" fill="#f2f7fe" stroke="#2672d3" stroke-width="2"/>
+  <text x="425" y="158" class="section">USER EXPERIENCE</text>
+  <rect x="430" y="178" width="470" height="64" rx="14" fill="#e3eefc" stroke="#2672d3" stroke-width="1.7"/>
+  <text x="665" y="205" text-anchor="middle" class="box-title">CardSense Dashboard</text>
+  <text x="665" y="226" text-anchor="middle" class="small">Next.js 16 · Vercel · auditable recommendations</text>
+  <rect x="930" y="178" width="580" height="64" rx="14" fill="#e3eefc" stroke="#2672d3" stroke-width="1.7"/>
+  <text x="1220" y="205" text-anchor="middle" class="box-title">Chrome Extension</text>
+  <text x="1220" y="226" text-anchor="middle" class="small">Merchant advice at checkout · conservative abstention</text>
 
-<p>The product exists because credit card reward terms are deliberately hard to hold in your head: rates vary by merchant category, most bonus rates are capped, caps reset on cycles that differ per card, and the value of a point depends on how you redeem it. A person optimising by hand would need to re-derive the answer at every checkout. Nobody does. The money quietly goes to the wrong card.</p>
+  <!-- Google Cloud boundary -->
+  <rect x="60" y="300" width="1480" height="505" rx="24" fill="#f1f8f3" stroke="#23854b" stroke-width="2.2"/>
+  <text x="85" y="337" class="section">GOOGLE CLOUD</text>
 
-<h4>Explicit non-goals</h4>
-<ul>
-  <li><strong>Not a chatbot.</strong> There is no conversational surface in the primary flow. The system reports; it does not wait to be asked.</li>
-  <li><strong>Not transactional.</strong> CardSense never moves money, never autofills a payment form, and never stores a full card number. This is an architectural boundary, not an unimplemented feature — it removes PCI scope from the system entirely.</li>
-  <li><strong>Not intended as a generic comparison site.</strong> The current catalogue is descriptive and marks held cards, but new-card <code>deltaVsWallet</code> simulation is not implemented yet.</li>
-</ul>
+  <!-- Backend -->
+  <rect x="100" y="372" width="330" height="140" rx="18" fill="#dff2e5" stroke="#23854b" stroke-width="2.2" filter="url(#shadow)"/>
+  <text x="265" y="411" text-anchor="middle" class="box-title">FastAPI Backend</text>
+  <text x="265" y="438" text-anchor="middle" class="body">Cloud Run · cardsense-api</text>
+  <rect x="170" y="458" width="190" height="31" rx="15" fill="#c9ead4"/>
+  <text x="265" y="478" text-anchor="middle" class="badge" fill="#176536">100% traffic · healthy</text>
 
-<h4>What the user contributes</h4>
-<p>The user supplies transaction history through Plaid Sandbox or CSV, the terms for cards they hold through a URL, PDF, upload, pasted text or manual rules, and optionally a goal and known future spending. CardSense does not ask for a full card number and does not move money.</p>
+  <rect x="1230" y="310" width="260" height="30" rx="15" fill="#dff2e5" stroke="#23854b" stroke-width="1.2"/>
+  <text x="1360" y="330" text-anchor="middle" class="badge" fill="#176536">CLOUD SCHEDULER · DAILY 08:00 SGT</text>
+  <path d="M 1230 325 L 420 325 L 420 367" stroke="#23854b" stroke-width="2.5" fill="none" marker-end="url(#arrow-green)"/>
 
-<!-- ============================================================= 2 -->
-<h2 id="s2"><span class="n">02</span>Architectural principles</h2>
+  <!-- ADK workflow -->
+  <rect x="470" y="344" width="1030" height="272" rx="20" fill="#ffffff" stroke="#9cb2c7" stroke-width="1.8"/>
+  <text x="495" y="381" class="section">GOOGLE ADK WORKFLOW</text>
+  <rect x="1270" y="360" width="202" height="30" rx="15" fill="#dff2e5"/>
+  <text x="1371" y="380" text-anchor="middle" class="badge" fill="#176536">DEFAULT PIPELINE ENGINE</text>
 
-<p>Six decisions that everything else follows from. They are the answer to <em>why is it built this way</em>.</p>
+  <g filter="url(#shadow)">
+    <rect x="495" y="414" width="178" height="139" rx="16" fill="#e7f5eb" stroke="#23854b" stroke-width="2"/>
+    <rect x="693" y="414" width="178" height="139" rx="16" fill="#eee6fb" stroke="#7a4bd8" stroke-width="2"/>
+    <rect x="891" y="414" width="178" height="139" rx="16" fill="#e7f5eb" stroke="#23854b" stroke-width="2"/>
+    <rect x="1089" y="414" width="178" height="139" rx="16" fill="#e7f5eb" stroke="#23854b" stroke-width="2"/>
+    <rect x="1287" y="414" width="178" height="139" rx="16" fill="#eee6fb" stroke="#7a4bd8" stroke-width="2"/>
+  </g>
 
-<div class="principle">
-  <p class="principle__t">1 &middot; Agents coordinate through shared state, never direct calls</p>
-  <p>Each stage exchanges data through persisted collections rather than invoking another stage directly; Card Intelligence updates wallet and global rule state, while Projection alone owns the UI shape. The consequences are what matter: incomplete input can <em>degrade</em> a stage visibly, business logic stays decoupled, and every completed run is auditable after the fact. Stage-specific replay is not implemented yet.</p>
-</div>
+  <text x="584" y="447" text-anchor="middle" class="node-title">1 · Ingestion</text>
+  <text x="584" y="476" text-anchor="middle" class="body">Normalize</text>
+  <text x="584" y="497" text-anchor="middle" class="body">and audit</text>
+  <rect x="526" y="516" width="116" height="23" rx="11" fill="#d4eddc"/>
+  <text x="584" y="532" text-anchor="middle" class="badge" fill="#176536">DETERMINISTIC</text>
 
-<div class="principle">
-  <p class="principle__t">2 &middot; The language model never computes a number that appears as money</p>
-  <p>Gemini reads documents and writes prose. Deterministic code does arithmetic. This is non-negotiable in a product whose core accountability screen compares <em>predicted</em> against <em>actually earned</em> — a hallucinated forecast would be caught by our own reporting. It also means every figure is reproducible from the same inputs, which is the difference between a financial tool and a demo.</p>
-</div>
+  <text x="782" y="447" text-anchor="middle" class="node-title">2 · Card Intelligence</text>
+  <text x="782" y="476" text-anchor="middle" class="body">Extract verified</text>
+  <text x="782" y="497" text-anchor="middle" class="body">reward rules</text>
+  <rect x="724" y="516" width="116" height="23" rx="11" fill="#dfd2f8"/>
+  <text x="782" y="532" text-anchor="middle" class="badge" fill="#5930ad">GEMINI 3.5</text>
 
-<div class="principle">
-  <p class="principle__t">3 &middot; One read model</p>
-  <p>The primary financial interface reads a single denormalised document rather than joining internal collections. A projection step is the only component that knows the main UI shape, which leaves the agents free to evolve their own schemas without touching page components. Forecast horizons and agent-quality reporting use small, separate read endpoints because they have independent cache and lifecycle semantics.</p>
-</div>
+  <text x="980" y="447" text-anchor="middle" class="node-title">3 · Strategy</text>
+  <text x="980" y="476" text-anchor="middle" class="body">Calculate</text>
+  <text x="980" y="497" text-anchor="middle" class="body">reward value</text>
+  <rect x="922" y="516" width="116" height="23" rx="11" fill="#d4eddc"/>
+  <text x="980" y="532" text-anchor="middle" class="badge" fill="#176536">DETERMINISTIC</text>
 
-<div class="principle">
-  <p class="principle__t">4 &middot; Degradation is visible and actionable, never silent</p>
-  <p>When a terms document fails to parse, that card is excluded from every comparison, the interface says so on the card itself, and it offers the action that fixes it. A financial tool that quietly guesses is worse than one that admits what it could not read.</p>
-</div>
+  <text x="1178" y="447" text-anchor="middle" class="node-title">4 · Forecast</text>
+  <text x="1178" y="476" text-anchor="middle" class="body">Project spend</text>
+  <text x="1178" y="497" text-anchor="middle" class="body">and cap risk</text>
+  <rect x="1120" y="516" width="116" height="23" rx="11" fill="#d4eddc"/>
+  <text x="1178" y="532" text-anchor="middle" class="badge" fill="#176536">DETERMINISTIC</text>
 
-<div class="principle">
-  <p class="principle__t">5 &middot; The advisory layer is held to account</p>
-  <p>Every recommendation is stored with the value it predicted and the interface can display predicted-versus-actual records. A later run expires unsupported open advice while preserving acted and dismissed outcomes. Automatic period-close reconciliation and threshold learning are not implemented yet; the current track record is the contract and UI foundation for that loop.</p>
-</div>
+  <text x="1376" y="447" text-anchor="middle" class="node-title">5 · Advisory</text>
+  <text x="1376" y="476" text-anchor="middle" class="body">Explain grounded</text>
+  <text x="1376" y="497" text-anchor="middle" class="body">next actions</text>
+  <rect x="1318" y="516" width="116" height="23" rx="11" fill="#dfd2f8"/>
+  <text x="1376" y="532" text-anchor="middle" class="badge" fill="#5930ad">GEMINI 3.5</text>
 
-<div class="principle">
-  <p class="principle__t">6 &middot; Provenance is a feature, not a debug view</p>
-  <p>Every reward rate traces to a source document, a location within it, the date it was read, and the date it will next be rechecked. Every recommendation carries the chain of agents that produced it, with the figures each one used.</p>
-</div>
+  <!-- Pipeline arrows -->
+  <path d="M 673 484 L 688 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M 871 484 L 886 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M 1069 484 L 1084 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M 1267 484 L 1282 484" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
 
-<!-- ============================================================= 3 -->
-<h2 id="s3"><span class="n">03</span>System at a glance</h2>
+  <!-- Platform services -->
+  <rect x="100" y="640" width="330" height="121" rx="18" fill="#fde8e8" stroke="#d85050" stroke-width="2"/>
+  <text x="265" y="678" text-anchor="middle" class="box-title">Cloud Firestore</text>
+  <text x="265" y="706" text-anchor="middle" class="body">Transactions · cards · goals</text>
+  <text x="265" y="728" text-anchor="middle" class="body">Run state · snapshots · advice</text>
 
-<pre class="dia">   ┌────────────────┐   ┌────────────────────┐   ┌─────────────────┐
-   │ Plaid Sandbox  │   │ Issuer terms       │   │ User-declared   │
-   │ or CSV         │   │ URL · PDF · text   │   │ goal + plans    │
-   └───────┬────────┘   └─────────┬──────────┘   └────────┬────────┘
-           ▼                      │                       │
-   ┌──────────────┐               │                       │
-   │ INGESTION    │ deterministic │                       │
-   └───────┬──────┘               ▼                       │
-           └────────────▶ CARD INTELLIGENCE                │
-                          Gemini + validation              │
-                                  │                        │
-                                  ▼                        ▼
-                    ┌──────────────────────────┐
-                    │ SIMULATION &amp; STRATEGY    │ ◀── reward arithmetic
-                    │ deterministic optimiser │
-                    └─────────────┬────────────┘
-                                  ▼
-                           ┌──────────────┐
-                           │ FORECAST     │ deterministic
-                           │ + leakage    │
-                           └──────┬───────┘
-                                  ▼
-                           ┌──────────────┐
-                           │ ADVISORY     │ Gemini + deterministic fallback
-                           └──────┬───────┘
-                                  ▼
-                           ┌──────────────┐
-                           │ PROJECTION   │ validates the read model
-                           └──────┬───────┘
-                                  ▼
-                       snapshots/current ───▶ Next.js dashboard
-                       wallet + card_rules ─▶ merchant advice endpoint
+  <rect x="520" y="654" width="410" height="107" rx="18" fill="#eee6fb" stroke="#7a4bd8" stroke-width="2"/>
+  <text x="725" y="689" text-anchor="middle" class="box-title">Vertex AI · Gemini 3.5 Flash</text>
+  <text x="725" y="717" text-anchor="middle" class="body">Structured document extraction</text>
+  <text x="725" y="739" text-anchor="middle" class="body">Grounded recommendation wording</text>
 
-   Demo mode uses the local JSON-backed store; non-demo mode uses Firestore.
-   No agent invokes another agent directly.</pre>
+  <rect x="1015" y="654" width="425" height="107" rx="18" fill="#e9f1fa" stroke="#527ca8" stroke-width="2"/>
+  <text x="1228" y="689" text-anchor="middle" class="box-title">Audit &amp; Quality Evidence</text>
+  <text x="1228" y="717" text-anchor="middle" class="body">Agent runs · model usage · latency</text>
+  <text x="1228" y="739" text-anchor="middle" class="body">15 golden cases · 70 assertions</text>
 
-<p>The authoritative runtime is the ADK workflow: Ingestion, Card Intelligence, Strategy, Forecast and Advisory, followed by projection. Each ADK node delegates to the same application implementation used by the built-in orchestrator fallback, and both engines write the same persisted collections and validated read model.</p>
+  <!-- Routed flows, deliberately outside labels -->
+  <path d="M 665 242 L 665 280 L 295 280 L 295 367" stroke="#2672d3" stroke-width="3" fill="none" marker-end="url(#arrow-blue)"/>
+  <rect x="445" y="267" width="132" height="21" rx="5" fill="#f7f5ef"/>
+  <text x="511" y="282" text-anchor="middle" class="label">DASHBOARD API</text>
+  <path d="M 1220 242 L 1220 294 L 390 294 L 390 367" stroke="#2672d3" stroke-width="3" fill="none" marker-end="url(#arrow-blue)"/>
+  <rect x="918" y="281" width="150" height="21" rx="5" fill="#f7f5ef"/>
+  <text x="993" y="296" text-anchor="middle" class="label">MERCHANT ADVICE</text>
+  <path d="M 215 267 L 215 367" stroke="#c88400" stroke-width="3" fill="none" marker-end="url(#arrow-gold)"/>
+  <rect x="150" y="272" width="130" height="21" rx="5" fill="#f7f5ef"/>
+  <text x="215" y="287" text-anchor="middle" class="label">VERIFIED INPUT</text>
+  <path d="M 430 442 L 465 442 L 465 449 L 490 449" stroke="#23854b" stroke-width="3" fill="none" marker-end="url(#arrow-green)"/>
+  <text x="448" y="430" text-anchor="middle" class="label">RUN</text>
+  <path d="M 265 512 L 265 635" stroke="#d85050" stroke-width="3" fill="none" marker-end="url(#arrow-red)"/>
+  <text x="280" y="584" class="label">STATE</text>
+  <path d="M 782 553 L 782 628 L 680 628 L 680 649" stroke="#7a4bd8" stroke-width="3" stroke-dasharray="8 7" fill="none" marker-end="url(#arrow-purple)"/>
+  <path d="M 1376 553 L 1376 628 L 770 628 L 770 649" stroke="#7a4bd8" stroke-width="3" stroke-dasharray="8 7" fill="none" marker-end="url(#arrow-purple)"/>
+  <rect x="890" y="610" width="260" height="22" rx="5" fill="#f1f8f3"/>
+  <text x="1020" y="625" text-anchor="middle" class="label">MODEL-ASSISTED LANGUAGE TASKS</text>
+  <path d="M 1450 553 L 1475 553 L 1475 707 L 1445 707" stroke="#527ca8" stroke-width="3" fill="none" marker-end="url(#arrow-blue)"/>
+  <text x="1487" y="632" transform="rotate(90 1487 632)" class="label">TELEMETRY</text>
 
-<pre class="dia">ADK SequentialAgent
-  ├── Ingestion
-  ├── Card Intelligence
-  ├── Simulation &amp; Strategy
-  ├── Forecast
-  └── Advisory
-        ↓
-     Projection</pre>
-
-<div class="note">
-  <p class="note__l">Engine parity boundary</p>
-  <p><code>PIPELINE_ENGINE=adk</code> is the default. <code>PIPELINE_ENGINE=orchestrator</code> is the immediate rollback path. Parity tests run both engines from identical stores and compare financial output, card-rule refreshes, advice lifecycle, telemetry, asynchronous selection and failure persistence.</p>
-</div>
-
-<!-- ============================================================= 4 -->
-<h2 id="s4"><span class="n">04</span>The five agents</h2>
-
-<p>Two of the five can use Gemini and have deterministic recovery paths. Three are deliberately deterministic. Choosing correctly between them is the single most consequential decision in this architecture.</p>
-
-<div class="tw"><table>
-<thead><tr><th>Agent</th><th>Responsibility</th><th>Gemini</th><th class="mono">Writes</th></tr></thead>
-<tbody>
-<tr><td><strong>Ingestion</strong></td><td>Pull and normalise transactions</td><td class="no">No</td><td class="mono">transactions</td></tr>
-<tr><td><strong>Card Intelligence</strong></td><td>Extract reward rules from terms documents</td><td class="yes">Yes</td><td class="mono">card_rules · wallet</td></tr>
-<tr><td><strong>Simulation &amp; Strategy</strong></td><td>Price every option, find the gap</td><td class="no">No</td><td class="mono">strategy_runs</td></tr>
-<tr><td><strong>Forecast</strong></td><td>Project near-term spending, leakage and dated events</td><td class="no">No</td><td class="mono">forecasts</td></tr>
-<tr><td><strong>Advisory</strong></td><td>Convert findings into recommendations</td><td class="yes">Yes</td><td class="mono">advice</td></tr>
-</tbody>
-</table></div>
-
-<!-- agent 1 -->
-<div class="agent">
-  <div class="agent__h">
-    <span class="agent__n">1 &middot; Ingestion</span>
-    <span class="badge badge--det">Deterministic</span>
-  </div>
-  <p>Accepts Plaid Sandbox or protected CSV input and normalises both into the canonical transaction contract the rest of the system can reason about.</p>
-  <dl class="io">
-    <dt>Reads</dt><dd>Plaid /transactions/sync or CSV · mcc_map</dd>
-    <dt>Writes</dt><dd>transactions · agent_runs</dd>
-  </dl>
-  <h4>How it works</h4>
-  <ul>
-    <li>Uses Plaid&rsquo;s <code>/transactions/sync</code> endpoint rather than a date-range fetch. It returns added, modified and removed records against a cursor, which makes ingestion incremental and idempotent — re-running it never double-counts.</li>
-    <li>The cursor is stored per linked item, so each run only fetches what changed.</li>
-    <li>Merchant and category data are normalised through a mapping table (see below), then grouped into the categories the reward rules are written against.</li>
-    <li>Merchants that could plausibly map to more than one category are flagged rather than resolved, with the value at stake between interpretations recorded.</li>
-  </ul>
-  <h4>Why no language model</h4>
-  <p>This is a fetch, a join and a group-by. A model here would add latency, introduce non-determinism into the foundation every downstream figure rests on, and risk inventing transactions that do not exist.</p>
-  <h4>Known integration risk</h4>
-  <p>Plaid returns its own category taxonomy, not the merchant category codes that issuer terms are written in. A maintained mapping layer sits between the two. Ambiguous or missing mappings remain visible degradation because every downstream comparison depends on that join being right.</p>
-</div>
-
-<!-- agent 2 -->
-<div class="agent">
-  <div class="agent__h">
-    <span class="agent__n">2 &middot; Card Intelligence</span>
-    <span class="badge badge--llm">Gemini</span>
-  </div>
-  <p>Reads the issuer&rsquo;s own terms — a PDF or a web page — and extracts the structured reward rules: which category, what rate, what cap, on what cycle. Rechecks on a schedule so that a rate change propagates without anyone noticing manually.</p>
-  <dl class="io">
-    <dt>Reads</dt><dd>Terms URLs · PDFs · uploads · pasted text · manual rules</dd>
-    <dt>Writes</dt><dd>card_rules · wallet · agent_runs</dd>
-  </dl>
-  <h4>How it works</h4>
-  <ul>
-    <li>Gemini&rsquo;s document understanding parses the source into a strict schema — category, rate, cap, cycle — rather than free text, so downstream code can rely on the shape.</li>
-    <li><strong>Multimodal handling matters here.</strong> A meaningful fraction of card terms are distributed as scanned images with no text layer. Vision-capable extraction is what makes those readable at all.</li>
-    <li>Extraction confidence is recorded alongside the rules. Low confidence is treated as a failure, not a result.</li>
-    <li>Every rule retains its provenance: the document, the page or URL, and the timestamp it was read.</li>
-  </ul>
-  <h4>Failure handling</h4>
-  <p>If a document cannot be read with confidence, the card is <em>excluded from every comparison</em> rather than guessed at, the interface states why, and the user is offered manual rate entry as a recovery path. If a source rate-limits, the previously extracted rules are retained but marked stale with the date of the last successful read.</p>
-  <h4>Why this is global, not per-user</h4>
-  <p>Reward rules belong to the card, not the cardholder. Parsing an issuer&rsquo;s terms once serves every user of the system, and the card catalogue becomes a by-product of work already done rather than a separate feature.</p>
-</div>
-
-<!-- agent 3 -->
-<div class="agent">
-  <div class="agent__h">
-    <span class="agent__n">3 &middot; Simulation &amp; Strategy</span>
-    <span class="badge badge--det">Deterministic — strictly</span>
-  </div>
-  <p>The optimiser. Prices every card against every category of actual spending and computes the gap between what was earned and what the best available choice would have earned.</p>
-  <dl class="io">
-    <dt>Reads</dt><dd>transactions · card_rules · goal</dd>
-    <dt>Writes</dt><dd>strategy_runs · agent_runs</dd>
-  </dl>
-  <h4>How it works</h4>
-  <ul>
-    <li><strong>Three-track normalisation.</strong> Points, cash back and air miles are not comparable until priced in dollars. Every track is converted to nominal value at a stated rate, and that assumption is displayed in the interface rather than buried in a constant.</li>
-    <li>Cap-aware simulation: a card stops being the best choice the moment its cap is reached, so headroom is tracked per card per cycle and factored into every ranking.</li>
-    <li>Where two cards score within a cent of each other, the result is recorded as a <em>tie</em>. The system does not invent a winner where none exists; it surfaces the human-judgeable tiebreaker instead.</li>
-    <li>When a goal exists, it also computes pace: current balance, earning rate, projected arrival date against the deadline, and the single change that most improves that date.</li>
-    <li>The projection also evaluates bill-payment routing fees, tracks held-card welcome-bonus deadlines and produces one ranked plan across held and catalogue cards. Catalogue <code>deltaVsWallet</code> remains descriptive until dedicated new-card simulation is connected to that field.</li>
-  </ul>
-  <div class="warn">
-    <p class="note__l">Why this agent must never use a language model</p>
-    <p>Every reward comparison originates here. Those figures are compared, later, against what the transactions actually returned — on a screen built specifically to expose the difference. A generated number would make that comparison meaningless, and would be caught by our own reporting. Determinism here is what makes the accountability loop in section 2.5 possible at all.</p>
-  </div>
-</div>
-
-<!-- agent 4 -->
-<div class="agent">
-  <div class="agent__h">
-    <span class="agent__n">4 &middot; Forecast</span>
-    <span class="badge badge--det">Deterministic</span>
-  </div>
-  <p>Projects near-term spending and identifies the specific future dates on which the right card changes.</p>
-  <dl class="io">
-    <dt>Reads</dt><dd>transactions · planned · card_rules · strategy_runs</dd>
-    <dt>Writes</dt><dd>forecasts · agent_runs</dd>
-  </dl>
-  <h4>How it works</h4>
-  <ul>
-    <li>Projects a spending range from recent history, stated with an explicit confidence band rather than a false point estimate.</li>
-    <li>Uses Strategy&rsquo;s measured leakage rate to price the cost of forecast behaviour consistently with the historical analysis.</li>
-    <li>Merges in spending the user has declared — a trip, a large purchase — which no amount of history could have predicted.</li>
-    <li><strong>Detects cap collisions.</strong> Given a projected or declared amount in a category, it determines whether the best card&rsquo;s cap will be breached, on what date, by how much, and how the spend should be split.</li>
-    <li>Emits a dated timeline: cap crossings, bonus deadlines, cycle resets, declared events and scheduled agent rechecks.</li>
-  </ul>
-  <h4>What it deliberately does not do</h4>
-  <p>It does not claim seasonality. Sandbox transaction history is too thin to support that claim honestly, and the interface says as much on screen. Planned events are submitted as structured dates, amounts and categories; Forecast itself performs no model call.</p>
-</div>
-
-<!-- agent 5 -->
-<div class="agent">
-  <div class="agent__h">
-    <span class="agent__n">5 &middot; Advisory</span>
-    <span class="badge badge--llm">Gemini</span>
-  </div>
-  <p>Turns the optimiser&rsquo;s output into something a person can act on, and takes responsibility for what it recommended.</p>
-  <dl class="io">
-    <dt>Reads</dt><dd>strategy_runs · forecasts · advice (history)</dd>
-    <dt>Writes</dt><dd>advice · agent_runs</dd>
-  </dl>
-  <h4>How it works</h4>
-  <ul>
-    <li>Writes each recommendation as an imperative with its cost of inaction, ranked by dollars at risk before the nearest deadline rather than by raw size.</li>
-    <li>Composes the <strong>reasoning trace</strong>: which agent contributed what, with the figures each one used. This is what makes a recommendation checkable instead of merely asserted.</li>
-    <li>Constrained to describe only numbers it was handed. It has no arithmetic authority.</li>
-    <li>Records the predicted value and user outcome with each recommendation so a later reconciliation process has an accountable baseline.</li>
-    <li>Respects stored open, acted and dismissed outcomes. A new run expires advice it no longer supports without reopening resolved items.</li>
-    <li>Uses a deterministic fallback when Gemini is unavailable, so actionable output and the recommendation lifecycle do not disappear with the model.</li>
-  </ul>
-</div>
-
-<!-- ============================================================= 5 -->
-<h2 id="s5"><span class="n">05</span>Data architecture</h2>
-
-<pre class="dia">users/{uid}
-  ├─ goal                 user-written  · read by Strategy
-  ├─ planned/{id}         user-written  · read by Forecast
-  ├─ plaid_items/{id}     access token + sync cursor · SERVER ONLY
-  ├─ plaid_accounts/{id}  account metadata · wallet-linking input
-  ├─ wallet/{cardId}      cards held, last 4, cycle spend
-  ├─ catalog/{cardId}     descriptive held + candidate cards
-  ├─ transactions/{id}    Ingestion
-  ├─ forecasts/{runId}    Forecast
-  ├─ strategy_runs/{id}   Strategy
-  ├─ advice/{id}          Advisory · open | acted | dismissed | expired
-  ├─ agent_runs/{runId}   every agent · powers the activity log
-  ├─ model_calls/{id}     privacy-safe usage, latency and cost telemetry
-  ├─ quality_reports/{id} golden + live quality summaries
-  └─ snapshots/current    ◀── THE READ MODEL
-
-card_rules/{cardId}       global — parsed once, serves every user
-mcc_map/{category}        Plaid taxonomy → our categories → issuer wording</pre>
-
-<h3>The read model</h3>
-<p>Rather than have the primary interface join internal collections, a projection step composes a validated <code>Snapshot</code> matching the shape the frontend expects. The six routed pages share that loader. Forecast horizons and agent-quality reporting remain separate because changing a view horizon must not invalidate a run, and evaluations have a different cache lifecycle from financial data.</p>
-<p>The document holds aggregates only — categories, cards, recommendations, a truncated run log — so it remains far inside the platform&rsquo;s document size limit regardless of how many transactions accumulate underneath it.</p>
-
-<h3>Two deliberate choices</h3>
-<ul>
-  <li><strong>Card rules are global.</strong> They belong to the card, not the holder. This makes parsing work once and serve everyone.</li>
-  <li><strong>Credentials are unreadable by any client.</strong> Access tokens live in a collection denied to the browser outright and touched only server-side. A token reaching a client is the one unrecoverable failure in this design, so it is prevented structurally rather than by convention.</li>
-</ul>
-
-<!-- ============================================================= 6 -->
-<h2 id="s6"><span class="n">06</span>Frontend architecture</h2>
-
-<p><strong>Next.js 16 (App Router), React 19, TypeScript, Tailwind v4.</strong> Server components by default; client components only where the user provides input.</p>
-
-<h3>The contract</h3>
-<p>The six routed pages read one typed <code>Snapshot</code> object from FastAPI through a shared server-side loader. The forecast page additionally reads a chosen horizon from <code>GET /api/v1/forecast</code>, and the activity page reads the independently cached quality report. Development fixtures are used only when explicitly enabled; production fails visibly if the backend is unavailable. Browser mutations pass through a same-origin Next.js proxy that invalidates the tagged snapshot cache.</p>
-
-<h3>Six routes and one onboarding surface</h3>
-<div class="tw"><table>
-<thead><tr><th>Route</th><th>Question it answers</th><th>Agent it evidences</th></tr></thead>
-<tbody>
-<tr><td class="mono">/</td><td>What happened, and has the advice been worth taking?</td><td>Strategy + Advisory</td></tr>
-<tr><td class="mono">/forecast</td><td>What is about to happen, and on which dates?</td><td>Forecast</td></tr>
-<tr><td class="mono">/goals</td><td>What am I working toward, and will I get there?</td><td>Strategy</td></tr>
-<tr><td class="mono">/history</td><td>What was promised, and what did it return?</td><td>Advisory</td></tr>
-<tr><td class="mono">/cards</td><td>What do I hold, and what was read to decide?</td><td>Card Intelligence</td></tr>
-<tr><td class="mono">/activity</td><td>Is this system actually running?</td><td>All five</td></tr>
-<tr><td class="mono">connect modal</td><td>Setup</td><td>Ingestion</td></tr>
-</tbody>
-</table></div>
-
-<h3>The write path</h3>
-<p>Three places where the user gives the system something, each placed with the agent that consumes it rather than collected in a settings page — because two of the three are worth nothing without immediate feedback:</p>
-<ul>
-  <li><strong>Adding a card</strong> sits on the cards page. Extraction runs visibly, then the rules it found are shown for correction <em>before</em> they drive anything.</li>
-  <li><strong>Planned spending</strong> sits against the timeline it changes. Declaring a purchase recalculates the projection and, if it would breach a cap, inserts the collision as a new dated warning.</li>
-  <li><strong>The goal</strong> has its own surface. Pace, projected arrival and the shortfall recompute live as the fields change.</li>
-</ul>
-<p>Recommendations can be marked done or dismissed, which is what feeds the accountability record. No state is a dead end: an unset preference, unread rules and stale rules each offer the action that resolves them.</p>
-
-<h3>Design system</h3>
-<p>A single palette carries meaning rather than decoration. Brass is reward that went unclaimed; verdigris is reward banked; ember marks states needing attention. One bar grammar — solid for earned, hatched for missed — runs at two scales: full width in the hero, repeated small for every category. Categories sort by reward <em>missed</em> rather than amount spent, because the largest category is rarely the largest leak.</p>
-
-<!-- ============================================================= 7 -->
-<h2 id="s7"><span class="n">07</span>Chrome extension</h2>
-
-<p>Manifest V3 unpacked demo build. The popup asks its content script for a privacy-limited page description, then sends the hostname and site-published merchant name to <code>POST /api/v1/advise/merchant</code>. The backend conservatively resolves a category and uses the same wallet rules and optimiser as the dashboard to return the winning held card, runner-up, confidence caveat, verified or unverified cap headroom, and an agent trace. Unknown merchants and wallets without readable matching rules produce an explicit refusal to guess.</p>
-
-<div class="note">
-  <p class="note__l">The hard boundary</p>
-  <p><strong>CardSense never fills, stores or transmits a full card number.</strong> It does not read form fields, cart contents or page text. The URL sent to the backend excludes query parameters and fragments, and a deployed backend origin is granted explicitly through optional host permissions. The extension remains unsuitable for broad distribution until the single-user backend has authentication, ownership checks and rate limiting.</p>
-</div>
-
-<!-- ============================================================= 8 -->
-<h2 id="s8"><span class="n">08</span>Deployment topology</h2>
-
-<p>The controlled synthetic-data hackathon deployment is split across Google Cloud and Vercel:</p>
-<ul>
-  <li><strong>Vercel</strong> — the Next.js application, serving the dashboard and same-origin backend proxy.</li>
-  <li><strong>Cloud Run</strong> — the public FastAPI service, running ADK by default with the built-in orchestrator as a fallback.</li>
-  <li><strong>Cloud Scheduler</strong> — invokes the protected autonomous workflow daily at 08:00 Asia/Singapore with automatic retries disabled.</li>
-  <li><strong>Firestore</strong> — persistent non-demo state; local development uses the JSON-backed store instead.</li>
-  <li><strong>Vertex AI</strong> — Gemini 3.5 Flash calls for Card Intelligence and Advisory.</li>
-  <li><strong>Plaid Sandbox</strong> — bank connection and transaction data.</li>
-  <li><strong>Chrome</strong> — an unpacked extension configured with the Cloud Run origin.</li>
-</ul>
-<p>Onboarding polls the asynchronous run-status API. Plaid sync completes one real analysis run, and a targeted goal write reuses that result instead of launching a duplicate run. The documented judging deployment uses one minimum Cloud Run instance to avoid cold starts; this increases cost and is a demo-time operational choice, not an application requirement.</p>
-<div class="warn">
-  <p class="note__l">Webhook deployment boundary</p>
-  <p>The handler verifies Plaid&rsquo;s ES256 JWT, freshness and exact body hash. Link-token creation does not yet register a webhook URL, so manual sync and the protected scheduler route are the working deployed refresh paths until webhook registration is added.</p>
-</div>
-
-<!-- ============================================================= 9 -->
-<h2 id="s9"><span class="n">09</span>Security &amp; privacy</h2>
-<ul>
-  <li>Plaid access tokens never leave the server. The collection holding them is unreadable by any client, enforced in security rules rather than by convention.</li>
-  <li>No full card numbers are stored, transmitted or entered anywhere in the system; only a user-supplied last four is retained to distinguish cards.</li>
-  <li>The browser uses the Next.js backend proxy; server components load the snapshot directly from FastAPI.</li>
-  <li>Configured Plaid webhooks are verified against Plaid&rsquo;s rotating ES256 keys, including issued-at freshness and the exact request-body hash.</li>
-  <li>Operator-only reset, seed, CSV import, scheduler and forced-evaluation routes require <code>X-Internal-Secret</code>.</li>
-  <li>A visible disclaimer states the product is informational and not licensed financial advice.</li>
-  <li>Sandbox data only. No production financial connection exists.</li>
-  <li><strong>Current limitation:</strong> the Cloud Run API is public, browser-facing reads and mutations are unauthenticated and unthrottled, and all operations target a fixed <code>demo-user</code>. Webhook verification authenticates only Plaid&rsquo;s webhook, not the rest of the API. The deployment must contain synthetic data and must not be exposed as a shared production service.</li>
-</ul>
-
-<!-- ============================================================= 10 -->
-<h2 id="s10"><span class="n">10</span>How the system degrades</h2>
-<p>Each of these is a first-class state in the interface with a visible recovery path, not an error swallowed in a log.</p>
-<div class="tw"><table>
-<thead><tr><th>Condition</th><th>Behaviour</th></tr></thead>
-<tbody>
-<tr><td>Terms document fails to parse</td><td>Card excluded from every comparison; manual rate entry offered</td></tr>
-<tr><td>Terms source rate-limited</td><td>Rules marked stale with date of last successful read; immediate recheck offered</td></tr>
-<tr><td>Merchant category is ambiguous</td><td>Flagged instead of silently treated as certain</td></tr>
-<tr><td>One display category contains several MCCs</td><td>Each MCC bucket is priced separately and the row is annotated</td></tr>
-<tr><td>Two cards score identically</td><td>Presented as a tie with the human-judgeable tiebreaker</td></tr>
-<tr><td>Reward cap reached mid-cycle</td><td>Surfaced on the card and as a dated forecast event</td></tr>
-<tr><td>Recommendation expires unused</td><td>Recorded against the track record with its predicted cost</td></tr>
-<tr><td>No goal set</td><td>Agent picks, states that it picked, and offers the correction</td></tr>
-<tr><td>Merchant cannot be resolved safely</td><td>Extension declines to recommend a card rather than guessing</td></tr>
-<tr><td>Extension backend is unavailable</td><td>Popup gives the configured origin and recovery guidance</td></tr>
-<tr><td>Reward valuation uses a fallback</td><td>Track is labelled as an unconfirmed rate</td></tr>
-</tbody>
-</table></div>
-
-<!-- ============================================================= 11 -->
-<h2 id="s11"><span class="n">11</span>Tooling against the criteria</h2>
-
-<div class="tw"><table>
-<thead><tr><th>Tool</th><th>Where it is used</th><th>Criterion it serves</th></tr></thead>
-<tbody>
-<tr><td><strong>Gemini 3.5 Flash on Vertex AI</strong></td><td>Card Intelligence document understanding and Advisory language, with structured validation, deterministic fallbacks and auditable usage telemetry</td><td>Innovation &amp; utility</td></tr>
-<tr><td><strong>Agent Development Kit</strong></td><td>Default five-node production workflow sharing stage implementations and persistence with the orchestrator fallback</td><td>Architectural discipline</td></tr>
-<tr><td><strong>Cloud Run</strong></td><td>FastAPI backend and ADK runtime</td><td>Architecture &amp; production readiness</td></tr>
-<tr><td><strong>Vercel</strong></td><td>Next.js dashboard and same-origin backend proxy</td><td>Production readiness</td></tr>
-<tr><td><strong>Firestore</strong></td><td>Non-demo persistent state, agent outputs, and the snapshot read model</td><td>Architecture &amp; demo</td></tr>
-<tr><td><strong>Cloud Scheduler</strong></td><td>The protected scheduler endpoint is ready for it; external trigger provisioning remains a deployment task</td><td>Operational utility</td></tr>
-<tr><td><strong>Plaid Sandbox</strong></td><td>Link, accounts and cursor-based transaction sync; signed webhook handler exists but automatic URL registration remains pending</td><td>Operational utility</td></tr>
-</tbody>
-</table></div>
-
-<h3>How each criterion is addressed</h3>
-<h4>Innovation &amp; operational utility</h4>
-<p>Two things here are genuinely uncommon. First, the system acts <em>before</em> the fact — a declared trip produces a dated warning that a cap will be breached mid-journey, with the split to make instead. Second, the system is <strong>accountable</strong>: it records what it predicted and reports what actually happened, including its own misses. Most tools of this kind make claims; this one is checkable.</p>
-<h4>Architectural discipline &amp; tech stack</h4>
-<p>Five ADK stages coordinating through shared state with no direct agent-to-agent calls; a deliberate boundary between model work and deterministic arithmetic; a validated read model; and a parity-tested fallback engine over the same implementations.</p>
-<h4>Demo &amp; production readiness</h4>
-<p>A run log showing actual stage execution, engine, duration, reads, writes and degraded input; auditable model usage and cost; golden quality gates for all five agents; visible empty and failure states; and an architecture document that states plainly what is built and what is not.</p>
-
-<!-- ============================================================= 12 -->
-<h2 id="s12"><span class="n">12</span>Implementation status</h2>
-<p>Stated honestly, as of the date on this document.</p>
-
-<div class="status">
-  <div class="status__c" data-s="built">
-    <p class="status__l">Built &amp; verified</p>
-    <ul>
-      <li>Six-route web application plus Plaid onboarding, reading the live FastAPI backend</li>
-      <li>Plaid Sandbox Link, account-to-card linking, cursor sync, signed webhook handler, manual sync and scoped disconnect</li>
-      <li>Protected CSV ingestion through the same canonical transaction contract</li>
-      <li>Five-stage default ADK workflow with persisted activity and a parity-tested orchestrator fallback</li>
-      <li>Card terms extraction from URLs, PDFs, uploads, pasted text and manual rules, with validation and provenance</li>
-      <li>Deterministic strategy, forecast, goals, planned spend, bill routing and welcome-bonus projections</li>
-      <li>Validated <code>Snapshot</code> contract, cache invalidation, error boundaries and truthful empty states</li>
-      <li>Live extension merchant recommendations with conservative matching, confidence and refusal states</li>
-      <li>Golden evaluations for all five agents plus live quality, model-usage, latency and estimated-cost reporting</li>
-      <li>Local JSON persistence and Firestore storage mode; backend CI, extension tests, web lint, type-check and production build</li>
-    </ul>
-  </div>
-  <div class="status__c" data-s="partial">
-    <p class="status__l">Partial</p>
-    <ul>
-      <li>Reward-condition and statement-cycle simulation needs stricter transaction-level enforcement</li>
-      <li>Some reward conversion rates use explicit fallback assumptions</li>
-      <li>Card catalogue does not yet compute a real <code>deltaVsWallet</code></li>
-      <li>Plaid webhook verification is complete, but Link does not automatically register the deployed webhook URL</li>
-      <li>The extension is live against the backend but remains an unpacked, controlled-demo build</li>
-      <li>The activity-page retry control has no retry action behind it yet</li>
-    </ul>
-  </div>
-  <div class="status__c" data-s="none">
-    <p class="status__l">Not yet built</p>
-    <ul>
-      <li>Authentication</li>
-      <li>Multi-user isolation and authorization</li>
-      <li>Rate limiting for public browser-facing and model-backed endpoints</li>
-      <li>Durable task queue for background agent runs</li>
-      <li>Production extension packaging and distribution</li>
-      <li>Production-grade secret rotation, backup/recovery and threat-model work</li>
-    </ul>
-  </div>
-</div>
-
-<div class="note">
-  <p class="note__l">Fixture boundary</p>
-  <p>Fixtures remain as an explicit development fallback and awkward-state layout corpus. They are not the normal dashboard data source and are never used silently in production.</p>
-</div>
-
-<!-- ============================================================= 13 -->
-<h2 id="s13"><span class="n">13</span>Known limitations</h2>
-<ul>
-  <li><strong>Some conversion rates are fallback assumptions.</strong> Points and miles without a confirmed programme valuation use explicit defaults, and the interface labels them <em>Unconfirmed rate</em>.</li>
-  <li><strong>Forecast is trend-based, not seasonal.</strong> Sandbox history is too thin to support a seasonality claim, and we do not make one.</li>
-  <li><strong>Card coverage is a fixed seeded set</strong> — roughly eight to ten cards — not open-ended scraping.</li>
-  <li><strong>Category mapping is maintained by hand.</strong> Plaid&rsquo;s taxonomy does not map one-to-one onto the codes issuer terms are written in.</li>
-  <li><strong>Sandbox data only.</strong> No production financial connection, by design and by scope.</li>
-  <li><strong>Single public demo user.</strong> Authentication, ownership checks, multi-tenancy and rate limiting are not implemented; browser-facing mutations and model-backed calls are exposed on the controlled public API.</li>
-  <li><strong>Reward simulation is not issuer-complete.</strong> Every card condition, minimum spend, channel restriction and statement-cycle boundary is not yet enforced transaction by transaction.</li>
-  <li><strong>Catalogue comparison is incomplete.</strong> The ranked plan can consider catalogue cards, but catalogue <code>deltaVsWallet</code> is not yet backed by a dedicated new-card simulation.</li>
-  <li><strong>Webhook receipt is not automatically configured.</strong> Verification and handling exist, but Link does not yet register the deployed webhook URL for new Plaid Items.</li>
-  <li><strong>The extension is demo-only.</strong> It uses live recommendations but is unpacked and inherits the unauthenticated, single-user backend boundary.</li>
-  <li><strong>Background jobs are in-process.</strong> FastAPI background tasks are not a durable Cloud Tasks or Pub/Sub queue.</li>
-  <li><strong>Operational hardening is incomplete.</strong> Production secret rotation, backup/recovery, privacy review and threat modelling remain future work.</li>
-</ul>
-
-
-<footer>
-  CardSense &middot; System architecture &middot; Updated 23 August 2026 &middot; Prepared for the All Things Agentic Hackathon, Taskmaster track
-</footer>
-
-</div>
+  <!-- Footer -->
+  <line x1="60" y1="838" x2="1540" y2="838" stroke="#a7b7c6" stroke-width="1.5"/>
+  <text x="60" y="872" class="footer-label">KEY PRINCIPLE</text>
+  <text x="200" y="872" class="footer-copy">Gemini reads terms and writes grounded language. Deterministic Python owns every monetary calculation.</text>
+  <text x="1540" y="872" text-anchor="end" class="small">Synthetic-data hackathon deployment · updated 23 Aug 2026</text>
+</svg>
 </body>
 </html>
