@@ -1,171 +1,87 @@
-# CardSense: Project and Deployment Guide
+# CardSense
 
-CardSense is a single-user, sandbox-first credit-card reward analyser. It
-connects transaction data, reads reward terms for cards in a wallet, compares
-actual card use with verified alternatives, forecasts near-term spending, and
-shows recommendations with an auditable agent trace.
+CardSense is a single-user prototype that analyses credit-card transactions and
+reward terms, then recommends which held card to use. It includes a Next.js
+dashboard, a FastAPI backend, and an unpacked Chrome extension.
 
-**Current release (23 August 2026):** the dashboard is live at
-[card-sense-ata.vercel.app](https://card-sense-ata.vercel.app/), backed by
-Cloud Run revision `cardsense-api-00008-lg5`, Firestore, Google ADK, and Gemini
-3.5 Flash on Vertex AI. Cloud Scheduler invokes the protected workflow daily
-at 08:00 Asia/Singapore. The tested hackathon deployment uses synthetic data.
+> CardSense is not a production financial service. The API uses a fixed demo
+> user and has no authentication, multi-user isolation, or rate limiting. Use
+> synthetic data only.
 
-This is the canonical project guide. It combines the product overview, local
-spin-up instructions, cloud deployment procedure, verification checks, and
-judge walkthrough in one place so the project can be reproduced from a fresh
-clone.
-
-> CardSense is a working hackathon prototype, not a production financial
-> service. Deploy only synthetic data. The current API has no user
-> authentication, multi-user isolation, or rate limiting.
-
-## Table of contents
-
-- [Deployment at a glance](#deployment-at-a-glance)
-- [Project runtime](#project-runtime)
-- [What is implemented](#what-is-implemented)
-- [Local spin-up](#local-spin-up)
-- [Current deployment values](#current-deployment-values)
-- [Deployment procedure](#deployment-procedure)
-  - [1. Select the Google Cloud project](#1-select-the-google-cloud-project)
-  - [2. Create the runtime identity](#2-create-the-runtime-identity)
-  - [3. Create or rotate secrets](#3-create-or-rotate-secrets)
-  - [4. Deploy FastAPI to Cloud Run](#4-deploy-fastapi-to-cloud-run)
-  - [5. Deploy Next.js to Vercel](#5-deploy-nextjs-to-vercel)
-  - [6. Prepare synthetic data](#6-prepare-synthetic-data)
-  - [7. Configure the Chrome extension](#7-configure-the-chrome-extension)
-  - [8. Understand Plaid webhook status](#8-understand-plaid-webhook-status)
-  - [9. Verify the deployment](#9-verify-the-deployment)
-  - [10. Deployment security boundary](#10-deployment-security-boundary)
-- [Verification before deployment](#verification-before-deployment)
-- [Judge walkthrough](#judge-walkthrough)
-- [Known limitations and next production work](#known-limitations-and-next-production-work)
-- [Further documentation](#further-documentation)
-
-## Deployment at a glance
-
-The current hosted shape is:
+## How it works
 
 ```text
-Browser ──> Vercel / Next.js ──> Cloud Run / FastAPI
-                                      │
-                  ┌───────────────────┼────────────────────┐
-                  │                   │                    │
-              Firestore          Vertex AI          Plaid Sandbox
-                                      │
-Chrome extension ─────────────────────┘
-        direct merchant-advice request to Cloud Run
+Plaid Sandbox or CSV
+  -> transaction ingestion
+  -> card-term extraction
+  -> reward strategy
+  -> 30-day forecast
+  -> grounded advice
+  -> dashboard and Chrome extension
 ```
 
-| Layer | Current deployment |
+The default pipeline uses Google ADK. Ingestion, reward calculations, and
+forecasting are deterministic; Gemini is used for card-term extraction and
+advice wording when configured. Financial arithmetic does not depend on model
+output, and unreadable or low-confidence terms are excluded.
+
+Local demo mode stores data in `backend/.localstore.json`. Cloud mode uses
+Firestore. Plaid and Gemini are optional and configured independently.
+
+## Repository layout
+
+| Path | Purpose |
 |---|---|
-| Dashboard | [Next.js 16 on Vercel](https://card-sense-ata.vercel.app/) |
-| API | [FastAPI on Cloud Run](https://cardsense-api-l3o2emej5a-uc.a.run.app) (`cardsense-api-00008-lg5`) |
-| Store | Named Firestore database |
-| Agent workflow | Google ADK, with built-in orchestrator fallback |
-| Model calls | Gemini 3.5 Flash through Vertex AI |
-| Bank feed | Plaid Sandbox or CSV |
-| Extension | Unpacked Chrome MV3 extension |
+| `backend/` | FastAPI API, agent pipeline, persistence, and evaluations |
+| `frontend/web/` | Next.js 16 dashboard |
+| `frontend/extension/` | Chrome Manifest V3 merchant-advice extension |
+| `architecture.pdf` | System architecture diagram |
 
-The backend is deployed first because both the Vercel server and extension need
-its Cloud Run origin.
+## Run locally
 
-## Project runtime
+Requirements: Python 3.12+, Node.js 20+, and npm.
 
-```text
-Plaid Link or CSV
-  -> normalised transactions
-  -> Ingestion audit
-  -> Card Intelligence terms refresh
-  -> deterministic Strategy simulation
-  -> deterministic Forecast
-  -> Advisory wording
-  -> validated snapshots/current
-  -> Next.js dashboard and merchant advice
-```
-
-ADK is the default pipeline engine. The built-in orchestrator remains available
-as an immediate fallback through `PIPELINE_ENGINE=orchestrator`. Both paths use
-the same stage implementations, persistence, recommendation lifecycle, and
-validated `Snapshot` read model.
-
-| Agent | Responsibility | Implementation |
-|---|---|---|
-| Ingestion | Normalise and audit Plaid/CSV transactions | Deterministic Python |
-| Card Intelligence | Extract structured rules from issuer terms | Gemini with deterministic validation |
-| Strategy | Calculate captured and alternative reward value | Deterministic Python |
-| Forecast | Project 30-day spend and cap collisions | Deterministic Python |
-| Advisory | Turn grounded findings into recommendations | Gemini with deterministic fallback/actions |
-
-Gemini never owns arithmetic displayed as money. Card Intelligence fails closed:
-unreadable or low-confidence terms are excluded rather than guessed.
-
-## What is implemented
-
-- Plaid Link token creation, token exchange, account storage, cursor sync,
-  modified/removed transactions, manual sync, and per-Item disconnect
-- Plaid webhook JWT verification against rotating ES256 keys, including token
-  freshness and exact request-body hashing
-- Automatic unique-mask and manual Plaid account-to-card linking
-- CSV ingestion through the canonical transaction contract
-- Card terms from URLs, PDFs, uploads, pasted text, or manual rules
-- Five-stage run telemetry with `not-run`, `running`, `ok`, and `degraded`
-  states
-- Run-scoped advice expiry without reopening acted or dismissed recommendations
-- Forecasts, goals, planned purchases, history, cards, activity, and connection
-  management in the dashboard
-- Local JSON persistence in demo mode and Firestore in non-demo mode
-- Chrome extension merchant recommendations with conservative abstention
-- Golden evaluations across all five agents
-- Privacy-safe model telemetry for tokens, latency, outcome, and estimated cost
-
-## Local spin-up
-
-### Prerequisites
-
-- Git
-- Python 3.12 and `pip`
-- Node.js 20 or newer and `npm`
-- Two terminal windows
-
-Google Cloud and Plaid credentials are optional for the default local demo.
-Without them, CardSense uses its local JSON store and deterministic fallbacks.
-
-### 1. Clone and enter the repository
-
-```bash
-git clone https://github.com/hcy-05/CardSenseATA.git
-cd CardSenseATA
-```
-
-If the repository is already checked out, start at its root instead.
-
-### 2. Set up and run the backend
-
-In the first terminal:
+Start the backend:
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload --port 8080
 ```
 
-The checked-in example configuration already selects `DEMO_MODE=true`, local
-storage, and the ADK pipeline. Confirm the API is running:
+The example environment enables local storage and deterministic fallbacks.
+Check the API with:
 
 ```bash
 curl -fsS http://localhost:8080/health
 ```
 
-Optional integrations can be enabled independently in `backend/.env`:
+In another terminal, start the dashboard:
+
+```bash
+cd frontend/web
+cp .env.local.example .env.local
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The supplied frontend
+configuration points to the local API. Set `CARDSENSE_USE_MOCK_DATA=true` only
+when intentionally developing without the backend.
+
+To load the extension, open `chrome://extensions`, enable Developer mode, and
+load `frontend/extension` as an unpacked extension. Its backend defaults to
+`http://localhost:8080` and can be changed from the extension settings.
+
+## Optional integrations
+
+Edit `backend/.env` to enable either integration:
 
 ```env
-# Vertex AI / Gemini (requires Google Application Default Credentials)
+# Vertex AI / Gemini; requires Google Application Default Credentials
 GOOGLE_CLOUD_PROJECT=your-project-id
 GOOGLE_CLOUD_LOCATION=global
 FINANCE_AGENT_MODEL=gemini-3.5-flash
@@ -176,399 +92,25 @@ PLAID_SECRET=your-sandbox-secret
 PLAID_ENV=sandbox
 ```
 
-Keep `DEMO_MODE=true` unless you intentionally want Firestore. To force the
-deterministic language-model fallback, leave `GOOGLE_CLOUD_PROJECT` empty or
-set `GEMINI_ENABLED=false`.
+Useful backend settings:
 
-### 3. Set up and run the dashboard
+- `DEMO_MODE=true` uses the local JSON store; `false` requires Firestore.
+- `PIPELINE_ENGINE=adk` selects ADK; `orchestrator` selects the built-in
+  fallback.
+- `GEMINI_ENABLED=false` forces deterministic model fallbacks.
+- `INTERNAL_RUN_SECRET` protects reset, seed, import, scheduler, and forced
+  evaluation routes. Replace the example value outside local development.
 
-In the second terminal, from the repository root:
+Stop the backend before deleting `backend/.localstore.json` to reset local
+state.
 
-```bash
-cd frontend/web
-cp .env.local.example .env.local
-npm ci
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000). The example frontend
-environment points to `http://localhost:8080`, so no edit is needed. Keep
-`CARDSENSE_USE_MOCK_DATA=false` to exercise the real local backend.
-
-### 4. Optionally load the Chrome extension
-
-1. Open `chrome://extensions` in Chrome.
-2. Enable **Developer mode**.
-3. Select **Load unpacked** and choose `frontend/extension`.
-4. Open the extension's **Options** and set the backend to
-   `http://localhost:8080`.
-5. Approve Chrome's permission request for that origin.
-
-### 5. Understand and reset local data
-
-- Demo mode persists state in `backend/.localstore.json`.
-- `DEMO_MODE=false` uses Firestore and Google Application Default Credentials.
-- The protected reset and seed routes use `INTERNAL_RUN_SECRET` from
-  `backend/.env`; the example development value is `change-me`.
-- Deleting `backend/.localstore.json` while the backend is stopped produces a
-  completely fresh local store.
-
-To validate the complete checkout before or after running it, use the commands
-in [Verification before deployment](#verification-before-deployment).
-
-## Current deployment values
-
-| Resource | Value |
-|---|---|
-| Google Cloud project | `project-cc11421f-7c37-404f-a7e` |
-| Region | `us-central1` |
-| Cloud Run service | `cardsense-api` |
-| Runtime service account | `cardsense-api` |
-| Firestore database | `all-things-agentic` |
-| Plaid secret | `plaid-secret` |
-| Internal API secret | `cardsense-internal` |
-| GitHub repository | `hcy-05/CardSenseATA` |
-| Vercel root directory | `frontend/web` |
-
-The cloud path requires a billing-enabled Google Cloud project, a Firestore
-database, the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), a
-[Vercel account and CLI](https://vercel.com/docs/cli), and access to Plaid
-Sandbox credentials. The commands assume macOS, Linux, or Cloud Shell.
-
-## Deployment procedure
-
-### 1. Select the Google Cloud project
-
-From the repository root:
-
-```bash
-export CS_PROJECT_ID="project-cc11421f-7c37-404f-a7e"
-export CS_REGION="us-central1"
-export CS_SERVICE="cardsense-api"
-export CS_DATABASE="all-things-agentic"
-export CS_RUNTIME_ACCOUNT="cardsense-api"
-
-gcloud auth login
-gcloud config set project "$CS_PROJECT_ID"
-```
-
-The named Firestore database must already exist. Local data is shared with the
-deployment only when the local backend also uses `DEMO_MODE=false`, the same
-project, and the same `FIRESTORE_DATABASE`. The default local
-`DEMO_MODE=true` store in `backend/.localstore.json` is separate.
-
-Enable the required APIs once:
-
-```bash
-gcloud services enable \
-  run.googleapis.com \
-  cloudbuild.googleapis.com \
-  artifactregistry.googleapis.com \
-  firestore.googleapis.com \
-  aiplatform.googleapis.com \
-  secretmanager.googleapis.com
-```
-
-### 2. Create the runtime identity
-
-Create the runtime service account once. Skip the first command if it already
-exists:
-
-```bash
-gcloud iam service-accounts create "$CS_RUNTIME_ACCOUNT" \
-  --display-name="CardSense API"
-```
-
-Grant the application access to Firestore and Vertex AI:
-
-```bash
-gcloud projects add-iam-policy-binding "$CS_PROJECT_ID" \
-  --member="serviceAccount:${CS_RUNTIME_ACCOUNT}@${CS_PROJECT_ID}.iam.gserviceaccount.com" \
-  --role="roles/datastore.user"
-
-gcloud projects add-iam-policy-binding "$CS_PROJECT_ID" \
-  --member="serviceAccount:${CS_RUNTIME_ACCOUNT}@${CS_PROJECT_ID}.iam.gserviceaccount.com" \
-  --role="roles/aiplatform.user"
-```
-
-### 3. Create or rotate secrets
-
-Do not type the Plaid secret directly into a command that shell history will
-retain.
-
-For first-time creation:
-
-```bash
-printf 'Plaid secret: '
-read -s CS_PLAID_SECRET
-printf '\n'
-printf '%s' "$CS_PLAID_SECRET" |
-  gcloud secrets create plaid-secret \
-    --replication-policy=automatic \
-    --data-file=-
-unset CS_PLAID_SECRET
-
-CS_INTERNAL_SECRET="$(openssl rand -hex 32)"
-printf '%s' "$CS_INTERNAL_SECRET" |
-  gcloud secrets create cardsense-internal \
-    --replication-policy=automatic \
-    --data-file=-
-unset CS_INTERNAL_SECRET
-```
-
-If the secrets already exist, add versions instead:
-
-```bash
-printf 'New Plaid secret: '
-read -s CS_PLAID_SECRET
-printf '\n'
-printf '%s' "$CS_PLAID_SECRET" |
-  gcloud secrets versions add plaid-secret --data-file=-
-unset CS_PLAID_SECRET
-
-CS_INTERNAL_SECRET="$(openssl rand -hex 32)"
-printf '%s' "$CS_INTERNAL_SECRET" |
-  gcloud secrets versions add cardsense-internal --data-file=-
-unset CS_INTERNAL_SECRET
-```
-
-Allow the runtime identity to read both secrets:
-
-```bash
-gcloud secrets add-iam-policy-binding plaid-secret \
-  --member="serviceAccount:${CS_RUNTIME_ACCOUNT}@${CS_PROJECT_ID}.iam.gserviceaccount.com" \
-  --role="roles/secretmanager.secretAccessor"
-
-gcloud secrets add-iam-policy-binding cardsense-internal \
-  --member="serviceAccount:${CS_RUNTIME_ACCOUNT}@${CS_PROJECT_ID}.iam.gserviceaccount.com" \
-  --role="roles/secretmanager.secretAccessor"
-```
-
-After rotating a secret, deploy a new Cloud Run revision so its environment
-receives the new `latest` version.
-
-### 4. Deploy FastAPI to Cloud Run
-
-Run the source deployment from `backend/`, where the Dockerfile and
-`.dockerignore` live:
+## Verify changes
 
 ```bash
 cd backend
-
-gcloud run deploy "$CS_SERVICE" \
-  --source . \
-  --region "$CS_REGION" \
-  --allow-unauthenticated \
-  --service-account "${CS_RUNTIME_ACCOUNT}@${CS_PROJECT_ID}.iam.gserviceaccount.com" \
-  --set-secrets "PLAID_SECRET=plaid-secret:latest,INTERNAL_RUN_SECRET=cardsense-internal:latest" \
-  --set-env-vars "DEMO_MODE=false,PIPELINE_ENGINE=adk,GOOGLE_CLOUD_PROJECT=${CS_PROJECT_ID},GOOGLE_CLOUD_LOCATION=global,FIRESTORE_DATABASE=${CS_DATABASE},FINANCE_AGENT_MODEL=gemini-3.5-flash,PLAID_CLIENT_ID=6a79aafc2df7e2000d7d2d7c,PLAID_ENV=sandbox" \
-  --memory 1Gi \
-  --timeout 300 \
-  --min-instances 1
-
-cd ..
-```
-
-The important choices are:
-
-- `DEMO_MODE=false` selects Firestore. Cloud Run's filesystem is ephemeral.
-- `PIPELINE_ENGINE=adk` makes the intended workflow explicit.
-- `--timeout 300` leaves time for multi-pass terms extraction.
-- `--min-instances 1` avoids a cold start during judging, at additional cost.
-- `--allow-unauthenticated` is required by the current dashboard and extension,
-  but restricts this deployment to synthetic data.
-
-Save and test the backend origin:
-
-```bash
-CS_BACKEND_ORIGIN="$(gcloud run services describe "$CS_SERVICE" \
-  --region "$CS_REGION" \
-  --format='value(status.url)')"
-
-curl -fsS "$CS_BACKEND_ORIGIN/health"
-```
-
-The image installs only `backend/requirements.txt`. It copies `app/`,
-`adk_agents/`, `evals/`, and `data/`; all four are required at runtime.
-
-### 5. Deploy Next.js to Vercel
-
-Import this repository in Vercel:
-
-```text
-hcy-05/CardSenseATA
-```
-
-Set Root Directory to:
-
-```text
-frontend/web
-```
-
-Add this variable to Production and any Preview environments you will use:
-
-```text
-CARDSENSE_API_URL=https://cardsense-api-XXXX-uc.a.run.app
-```
-
-Use the exact `CS_BACKEND_ORIGIN` returned by Cloud Run, without a trailing
-slash. Leave `CARDSENSE_USE_MOCK_DATA` unset or false. Vercel environment
-changes apply only to new deployments, so redeploy after changing the value.
-
-Deploy from the dashboard or CLI:
-
-```bash
-cd frontend/web
-npx vercel --prod
-cd ../..
-```
-
-The dashboard performs server-side reads and sends browser mutations through
-the same-origin `/api/backend/...` Next.js proxy. A custom dashboard domain does
-not require a backend CORS change while this proxy remains in use.
-
-The backend already permits Vercel preview origins and unpacked
-`chrome-extension://` origins for direct clients. Set `CORS_ORIGINS` only if a
-new browser client will call Cloud Run directly.
-
-### 6. Prepare synthetic data
-
-Read the protected-route secret into a shell variable without printing it:
-
-```bash
-CS_INTERNAL_SECRET="$(gcloud secrets versions access latest \
-  --secret=cardsense-internal)"
-```
-
-Seed the descriptive card catalogue:
-
-```bash
-curl -fsS -X POST "$CS_BACKEND_ORIGIN/api/v1/catalog/seed" \
-  -H "X-Internal-Secret: $CS_INTERNAL_SECRET"
-```
-
-This creates unheld reference cards; it does not create the user's wallet. On a
-fresh Firestore database, add held cards through the Cards page and connect or
-link Plaid Sandbox accounts before expecting attributed reward totals.
-
-Once the wallet exists, replace transactions with a deterministic twelve-month
-synthetic household history:
-
-```bash
-curl -fsS -X POST \
-  "$CS_BACKEND_ORIGIN/api/v1/demo/seed-realistic?months=12" \
-  -H "X-Internal-Secret: $CS_INTERNAL_SECRET"
-```
-
-Held cards need `accountId` values for meaningful captured-reward figures.
-Without linked accounts, generated transactions are unmapped and Ingestion
-correctly reports degraded attribution. This route is a repeatable transaction
-seed, not a complete fresh-database bootstrap.
-
-Clear the local shell value:
-
-```bash
-unset CS_INTERNAL_SECRET
-```
-
-### 7. Configure the Chrome extension
-
-The extension remains an unpacked demo build:
-
-1. Open `chrome://extensions`.
-2. Enable Developer mode.
-3. Select **Load unpacked** and choose `frontend/extension`.
-4. Open the popup and select **Backend settings**.
-5. Enter the value of `CS_BACKEND_ORIGIN`.
-6. Approve Chrome's scoped permission for that origin.
-
-No JavaScript or manifest edit is required. The origin is stored in
-`chrome.storage.sync`, and the extension requests only the configured backend
-through optional host permissions.
-
-Smoke-test a known merchant, an unknown merchant, and an unreachable backend.
-
-### 8. Understand Plaid webhook status
-
-Plaid Link, token exchange, manual sync, scheduled sync, disconnect, and webhook
-verification are implemented. When Plaid is configured,
-`POST /api/v1/plaid/webhook` validates:
-
-- the `Plaid-Verification` ES256 JWT;
-- the token's issued-at age;
-- the exact request-body SHA-256 hash.
-
-The current Link token implementation does not pass a webhook URL to Plaid, and
-there is no `PLAID_WEBHOOK_URL` setting. A normal deployment therefore does not
-automatically register the Cloud Run webhook for new Items. Manual sync and the
-protected scheduler endpoint are implemented refresh paths. The deployed
-`cardsense-daily-run` Cloud Scheduler job calls that endpoint every day at
-08:00 Asia/Singapore; automatic retries are disabled to avoid duplicate runs.
-
-Do not claim automatic webhook refresh until Link registration is implemented
-and existing Items are updated.
-
-### 9. Verify the deployment
-
-Check the public backend:
-
-```bash
-curl -fsS "$CS_BACKEND_ORIGIN/health"
-curl -fsS -o /dev/null -w '%{http_code}\n' \
-  "$CS_BACKEND_ORIGIN/api/v1/snapshot"
-```
-
-Then verify the deployed product journey twice:
-
-1. Open the Vercel dashboard.
-2. Connect or seed synthetic data.
-3. Run analysis and inspect a recommendation.
-4. Check cards, forecast, goals, history, and activity.
-5. Exercise a write action and confirm the refreshed snapshot.
-6. Open the extension at known and unknown merchants.
-7. Confirm the offline/backend-unavailable state.
-8. Confirm the root error boundary explains a bad backend URL.
-
-### 10. Deployment security boundary
-
-Cloud Run is intentionally public. Anyone who discovers the origin can:
-
-- read the fixed `demo-user` snapshot;
-- invoke browser-facing mutations and agent runs;
-- change card, goal, planned-spend, advice, and Plaid state;
-- create model cost through ungated model-backed endpoints.
-
-There is no user authentication, ownership boundary, or rate limiting.
-
-These operator routes require `X-Internal-Secret`:
-
-- forced agent-quality evaluation;
-- Plaid Sandbox seed;
-- demo reset and realistic transaction seed;
-- catalogue seed;
-- scheduler run;
-- CSV import.
-
-Webhook verification protects only the Plaid webhook. It does not authenticate
-the rest of the API.
-
-Before presenting the deployment:
-
-- confirm every transaction and card is synthetic;
-- rotate exposed secrets, add new Secret Manager versions, and redeploy;
-- check date-sensitive welcome-bonus states;
-- do not connect a real bank account;
-- do not share the deployment as a production financial service.
-
-## Verification before deployment
-
-Install test-only backend dependencies and run every local gate:
-
-```bash
-cd backend
-.venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest tests -q
-.venv/bin/python -m evals.run_agent_evals
+python -m pip install -r requirements-dev.txt
+python -m pytest tests -q
+python -m evals.run_agent_evals
 
 cd ../frontend/extension
 npm test
@@ -579,112 +121,20 @@ npx tsc --noEmit
 npm run build
 ```
 
-As of 2026-08-23, all 307 backend tests pass, the golden agent evaluation
-passes 15 cases and 70 assertions with zero unsupported claims, all eight
-extension tests pass, and web lint, TypeScript checking, and the production
-build pass. Refresh any virtual environment created before webhook verification
-so `PyJWT[crypto]` is installed.
+## Current limitations
 
-## Judge walkthrough
-
-The hosted demo requires only a browser; Chrome is needed only for the optional
-extension.
-
-- **App:** [card-sense-ata.vercel.app](https://card-sense-ata.vercel.app/)
-- **API:** [cardsense-api-906422361113.us-central1.run.app](https://cardsense-api-906422361113.us-central1.run.app)
-
-The hosted environment is a shared, synthetic Plaid Sandbox account. It must
-not be used with real financial data.
-
-### 1. Optionally reset the shared demo
-
-The reset route preserves wallet cards and their extracted reward terms while
-clearing transactions and disconnecting Plaid Sandbox Items.
-
-```bash
-export CS_DEMO_API="https://cardsense-api-906422361113.us-central1.run.app"
-curl -fsS -X POST "$CS_DEMO_API/api/v1/demo/reset" \
-  -H "X-Internal-Secret: 65415c4308a1d56e0bc3726fa723baf673ff11f8def826182bff03acce265fde"
-```
-
-Refresh the app. Within the ten-second cache window it should show **Connect
-spending data to see what your cards actually earned**.
-
-### 2. Optionally configure the extension
-
-1. Open `chrome://extensions`, enable **Developer mode**, and choose **Load
-   unpacked**.
-2. Select `frontend/extension` from this repository.
-3. Pin CardSense, open its **Options**, and save the hosted API origin shown
-   above.
-4. Approve the permission request for that origin.
-
-The extension sends only the hostname and merchant name to
-`POST /api/v1/advise/merchant`; it does not read forms or card numbers.
-
-### 3. Connect Plaid Sandbox and run the agents
-
-1. Select **Connect accounts** in the dashboard.
-2. Select **Connect with Plaid**, then choose a sandbox institution such as
-   Chase or Platypus Bank.
-3. Sign in with Plaid's standard sandbox credentials: username `user_good`,
-   password `pass_good`, and code `1234` if prompted.
-4. Select the offered accounts and continue.
-5. Review the parsed wallet cards, then select a reward preference or skip it.
-6. Select **Finish setup** and watch Ingestion, Card Intelligence, Strategy,
-   Forecast, and Advisory move from queued to working to done.
-7. Select **See what you missed** to open the populated dashboard.
-
-This is a polled live run against the same Google ADK pipeline used by the API,
-not a staged progress animation.
-
-### 4. Inspect the product
-
-- `/` shows unclaimed rewards, exclusions, recommendations, leakage by
-  category, welcome bonuses, caps, and reward-track valuations.
-- `/forecast` shows projected spend and rewards if behavior does not change.
-- `/goals` shows and edits the optimisation preference.
-- `/history` is the recommendation ledger, including acted, dismissed, open,
-  and expired advice.
-- `/cards` shows wallet cards, source terms, parse status, and confidence.
-- `/activity` shows agent runs and the state contract passed between stages.
-
-For extra proof, request the latest persisted quality and model telemetry:
-
-```bash
-curl -fsS "$CS_DEMO_API/api/v1/quality/agents"
-```
-
-The response reports model identity, token counts, estimated cost, and agent
-quality results. Cloud Run request traffic is also visible to project members
-in the Google Cloud console.
-
-### Troubleshooting
-
-- If data remains after reset, wait ten seconds and reload.
-- If Plaid Link does not open, disable blockers for `cdn.plaid.com` and reload.
-- **No call to make** in the extension is a deliberate abstention for an
-  unknown merchant or a wallet without a matching verified rule.
-- If the hosted deployment is unavailable, follow [Local spin-up](#local-spin-up)
-  to reproduce the project locally.
-
-## Known limitations and next production work
-
-- The entire API still assumes `demo-user`.
-- Reward simulation does not enforce every minimum-spend, enrolment,
-  merchant/channel, promotion, and statement-cycle condition.
+- The API is single-user and unauthenticated.
+- Reward simulation does not cover every issuer condition or promotion.
 - Some point and mile valuations are explicitly unconfirmed placeholders.
-- Catalogue `deltaVsWallet` is not backed by new-card simulation.
-- FastAPI background tasks are not a durable, idempotent job queue.
-- Browser-facing mutations are unauthenticated and unthrottled.
-- Plaid webhook delivery is not registered by Link token creation.
-- Secret rotation, backups, retention, privacy, encryption, dependency
-  security, and threat modelling need production procedures.
+- Catalogue comparisons do not yet simulate gains from acquiring a new card.
+- Plaid webhook delivery is verified but is not registered during Link setup;
+  use manual or scheduled sync.
+- The extension is an unpacked demo, not a Chrome Web Store release.
 
-## Further documentation
+## More documentation
 
-- [Backend details](backend/README.md)
+- [Backend](backend/README.md)
 - [ADK workflow](backend/adk_agents/README.md)
-- [Frontend details](frontend/README.md)
-- [Extension details](frontend/extension/README.md)
-- [Architecture diagram (PDF)](cardsense-system-architecture.pdf)
+- [Frontend](frontend/README.md)
+- [Chrome extension](frontend/extension/README.md)
+- [Architecture diagram](architecture.pdf)
